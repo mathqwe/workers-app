@@ -1,0 +1,11 @@
+Correção do build EAS do Workers
+
+Foram substituídas 70 referências ao registro interno packages.applied-caas-gateway1.internal.api.openai.org pelo registro público https://registry.npmjs.org/ no package-lock.json.
+
+Copie package-lock.json e .npmrc para a raiz do projeto workers-app, substituindo o package-lock.json existente. Depois execute:
+
+Remove-Item .\node_modules -Recurse -Force
+npm ci --include=dev
+Test-Path .\node_modules\.bin\expo.cmd
+Select-String -Path .\package-lock.json -Pattern 'applied-caas-gateway'
+npx.cmd eas-cli@latest build --platform android --profile preview --clear-cache --verbose-logs
