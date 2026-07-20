@@ -1,50 +1,41 @@
-# Welcome to your Expo app 👋
+# Workers
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile desenvolvido com React Native, Expo e TypeScript para orientar jovens aprendizes por meio de roadmaps de competências voltados à efetivação.
 
-## Get started
+## Estado atual
 
-1. Install dependencies
+- Expo SDK 54
+- Rotas organizadas em `src/app`
+- Login/cadastro em modo local enquanto o Firebase não estiver configurado
+- Persistência local com AsyncStorage
+- Seleção real de PDF/imagem para evidências
+- Estrutura preparada para Firebase Authentication, Realtime Database e Storage
+- Perfis EAS preparados para APK Android e builds iOS
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Executar
 
 ```bash
-npm run reset-project
+npm install
+npx expo start -c
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Verificações
 
-## Learn more
+```bash
+npm run typecheck
+npm run lint
+npx expo-doctor
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Firebase
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Copie `.env.example` para `.env` e preencha as variáveis do aplicativo Web criado no Firebase Console.
 
-## Join the community
+## Builds
 
-Join our community of developers creating universal apps.
+```bash
+eas build --platform android --profile preview
+eas build --platform ios --profile preview
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+O build iOS em distribuição interna exige Apple Developer e registro dos aparelhos autorizados.

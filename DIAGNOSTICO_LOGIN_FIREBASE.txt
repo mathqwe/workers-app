@@ -1,0 +1,49 @@
+DIAGNÓSTICO DO LOGIN/CADASTRO — WORKERS
+=======================================
+
+CAUSA PRINCIPAL ENCONTRADA
+--------------------------
+A variável EXPO_PUBLIC_FIREBASE_DATABASE_URL no arquivo .env terminava em:
+
+firebaseio.comls
+
+O endereço correto termina em:
+
+firebaseio.com
+
+A autenticação podia criar ou localizar a conta, mas logo depois o aplicativo tentava ler/gravar o perfil em uma URL inexistente. Por isso login e cadastro terminavam com erro.
+
+CORREÇÕES APLICADAS
+-------------------
+1. URL do Realtime Database corrigida no .env e .env.backup.
+2. Validação automática da configuração Firebase na inicialização.
+3. Comando npm run check:firebase para validar o .env sem exibir a chave.
+4. Mensagens de erro mais claras para Authentication, rede e regras do banco.
+5. Registro detalhado do erro real no terminal do Expo.
+6. Login agora repara automaticamente o perfil caso a conta tenha sido criada no Authentication antes da falha no banco.
+7. Remoção de arquivos duplicados e componentes antigos do template Expo que causavam erros no TypeScript e no lint.
+8. Mantido o layout e os componentes visuais ativos do Workers.
+
+IMPORTANTE SOBRE CONTAS CRIADAS NA TENTATIVA ANTERIOR
+----------------------------------------------------
+É possível que o Firebase Authentication tenha criado a conta antes de falhar ao salvar o perfil.
+Nesse caso:
+
+- tente ENTRAR com o mesmo e-mail e senha;
+- o aplicativo corrigido criará automaticamente o perfil ausente no Realtime Database;
+- se esqueceu a senha, use “Esqueci minha senha”;
+- se quiser recomeçar, exclua o usuário em Firebase Console > Authentication > Usuários.
+
+TESTES LOCAIS
+-------------
+1. npm install
+2. npm run check:firebase
+3. npm run typecheck
+4. npm run lint
+5. npx expo start -c
+
+No terminal, ao iniciar, deve aparecer algo semelhante a:
+
+[Workers/Firebase] Configuração carregada
+
+com o projectId workers-app-espro-matheus e o host correto do Realtime Database.

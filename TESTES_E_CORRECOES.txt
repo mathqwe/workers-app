@@ -1,0 +1,26 @@
+WORKERS - CORREÇÕES E TESTES REALIZADOS
+
+CORREÇÕES
+- Alias @/ corrigido para apontar para src/.
+- Diretórios duplicados do template inicial removidos.
+- Componentes antigos e não utilizados removidos.
+- Nome, slug, scheme, ícones, splash e identificadores Android/iOS ajustados para Workers.
+- Dependências Firebase, AsyncStorage e DocumentPicker adicionadas ao package.json/package-lock.json.
+- Estrutura segura de configuração por .env criada.
+- Login e cadastro preparados para alternar entre modo local e Firebase.
+- Sessão, trilha, progresso e evidências persistem localmente via AsyncStorage.
+- Evidência deixou de ser simulada: agora abre seletor real de PDF/imagem.
+- Recuperação de senha preparada para usar Firebase quando configurado.
+- Serviço de progresso preparado para Realtime Database.
+- eas.json criado com perfis development, preview e production.
+
+TESTES
+- npm run typecheck: APROVADO, sem erros.
+- npm run lint: APROVADO, sem erros/avisos.
+- Expo config: carregado corretamente como SDK 54, Android/iOS/Web.
+- Exportação do bundle Android: APROVADA.
+- Exportação do bundle iOS: APROVADA.
+- expo-doctor: 16 de 18 verificações aprovadas. As duas restantes dependiam de conexão externa com exp.host/React Native Directory e falharam por rede, não por erro local detectado.
+
+OBSERVAÇÃO
+O Firebase ainda não está conectado porque faltam as credenciais reais do projeto. Sem o arquivo .env preenchido, o aplicativo continua funcionando em modo local.

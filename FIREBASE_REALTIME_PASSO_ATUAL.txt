@@ -1,0 +1,34 @@
+WORKERS — INTEGRAÇÃO FIREBASE AUTH + REALTIME DATABASE
+
+O que esta versão faz
+- Cadastro real com Firebase Authentication.
+- Login real com e-mail e senha.
+- Recuperação de senha por e-mail.
+- Observação da sessão autenticada.
+- Perfil criado em users/{uid}/profile.
+- Trilha escolhida salva em users/{uid}/selectedTrackId.
+- Progresso salvo em users/{uid}/progress/{moduleId}.
+- Metadados de evidências salvos em users/{uid}/evidences/{evidenceId}.
+- Cache local com AsyncStorage para melhorar a experiência.
+
+Limitação atual
+- O arquivo PDF/imagem selecionado continua no aparelho.
+- O Realtime Database sincroniza nome, etapa, data, tipo e tamanho do arquivo.
+- Não há upload do arquivo binário porque o Firebase Storage não será usado no plano escolhido.
+
+Antes de executar
+1. Confirme que existe um arquivo .env na raiz.
+2. Confirme que ele contém EXPO_PUBLIC_FIREBASE_DATABASE_URL.
+3. No Firebase, confirme Authentication > E-mail/senha ativado.
+4. No Realtime Database, confirme as regras de users/{uid}.
+5. Reinicie com: npx.cmd expo start -c
+
+Teste recomendado
+1. Crie uma conta nova.
+2. Veja a conta em Authentication > Usuários.
+3. Veja users/{uid}/profile no Realtime Database.
+4. Escolha uma trilha e confira selectedTrackId.
+5. Conclua uma etapa e confira progress.
+6. Adicione uma evidência e confira evidences.
+7. Feche e abra o app para validar a sessão.
+8. Use Esqueci minha senha e confira o e-mail recebido.
