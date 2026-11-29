@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demonstração acadêmica Workers. Monte um roteiro de estudos e prepare seu currículo gratuitamente.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Workers | Roadmap e currículo</title>
+  <link rel="icon" href="./favicon-workers.png">
+  <link rel="stylesheet" href="./brand.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="header">
+    <div class="frame header-inner">
+      <a href="#inicio" aria-label="Workers, início"><img class="logo" src="./logo-full.png" alt="Workers" width="1844" height="541"></a>
+      <nav aria-label="Ferramentas">
+        <a href="#roadmap">Roadmap</a>
+        <a href="#curriculo">Currículo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="frame" tabindex="-1">
+    <section id="inicio" data-view aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Demonstração acadêmica</p>
+          <h1 id="home-title">Cresça além do seu limite.</h1>
+          <p>Descubra o que aprender para a próxima vaga e monte um currículo que mostre o que você já sabe fazer.</p>
+        </div>
+        <img class="hero-mark" src="./logo-mark.png" alt="" width="1254" height="1254">
+      </div>
+
+      <div class="tools">
+        <article class="tool-card">
+          <span class="tool-icon icon-roadmap" aria-hidden="true"></span>
+          <h2>Roadmap personalizado</h2>
+          <p>Transforme uma vaga ou um objetivo em etapas de estudo, materiais e atividades práticas.</p>
+          <a class="button" href="#roadmap">Montar meu roadmap</a>
+        </article>
+        <article class="tool-card">
+          <span class="tool-icon icon-resume" aria-hidden="true"></span>
+          <h2>Currículo profissional</h2>
+          <p>Organize suas experiências, cursos e projetos em um currículo pronto para imprimir ou salvar em PDF.</p>
+          <a class="button button-outline" href="#curriculo">Criar meu currículo</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="roadmap" data-view aria-labelledby="roadmap-title" hidden>
+      <div class="page-heading">
+        <a class="back" href="#inicio">Voltar ao início</a>
+        <h1 id="roadmap-title">Roadmap personalizado</h1>
+        <p>Conte para onde você quer ir. A Workers procura pontos em comum com as trilhas do catálogo e organiza o estudo por etapas.</p>
+      </div>
+
+      <div class="workbench">
+        <form id="roadmap-form" class="form-panel">
+          <h2>Seu objetivo</h2>
+          <label for="goal">Cargo, objetivo ou descrição da vaga</label>
+          <textarea id="goal" name="goal" rows="5" maxlength="1800" required placeholder="Ex.: Assistente de logística com Excel, controle de estoque e inventário"></textarea>
+          <p class="help">Se colar uma vaga, coloque o cargo na primeira linha.</p>
+          <label for="level">Experiência na área</label>
+          <select id="level" name="level">
+            <option value="base">Estou começando</option>
+            <option value="pratica">Já conheço o básico</option>
+            <option value="autonomia">Já pratico e quero me preparar</option>
+          </select>
+          <label for="area">Área da trilha</label>
+          <select id="area" name="area">
+            <option value="">Sugerir pela descrição</option>
+          </select>
+          <p class="help">Se o resultado sugerir uma área diferente da que você procura, selecione a trilha e gere novamente.</p>
+          <label for="roadmap-name">Como quer ser chamado? <span>(opcional)</span></label>
+          <input id="roadmap-name" name="name" maxlength="60" autocomplete="off">
+          <div class="form-actions">
+            <button class="button" type="submit">Gerar roadmap</button>
+            <button class="button button-outline" id="roadmap-example" type="button">Usar exemplo</button>
+          </div>
+        </form>
+
+        <div id="roadmap-output" class="output-panel" tabindex="-1">
+          <div class="empty">
+            <strong>Seu plano aparece aqui</strong>
+            <p>Veja as etapas no mapa e abra cada nó quando quiser explorar o conteúdo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="curriculo" data-view aria-labelledby="resume-title" hidden>
+      <div class="page-heading">
+        <a class="back" href="#inicio">Voltar ao início</a>
+        <h1 id="resume-title">Currículo profissional</h1>
+        <p>Inclua o que você fez em cursos, projetos e experiências. Use só os contatos que deseja disponibilizar em uma candidatura.</p>
+      </div>
+
+      <div class="workbench">
+        <form id="resume-form" class="form-panel">
+          <h2>Dados do currículo</h2>
+          <label for="resume-name">Nome</label>
+          <input id="resume-name" name="name" maxlength="100" autocomplete="off" required>
+          <div class="field-row">
+            <div>
+              <label for="email">E-mail <span>(opcional)</span></label>
+              <input id="email" name="email" type="email" maxlength="100" autocomplete="off">
+            </div>
+            <div>
+              <label for="phone">Telefone <span>(opcional)</span></label>
+              <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="off">
+            </div>
+          </div>
+          <label for="location">Cidade e UF <span>(opcional)</span></label>
+          <input id="location" name="location" maxlength="100" autocomplete="off">
+          <label for="objective">Objetivo profissional</label>
+          <textarea id="objective" name="objective" rows="2" maxlength="220" required placeholder="Ex.: Atuar como assistente de logística"></textarea>
+          <p id="entry-help" class="help">Use uma linha por item. Se quiser separar título, instituição, período e descrição, use barras verticais (|). Nas descrições, diga o que fez, em que contexto e qual foi o resultado observado.</p>
+          <label for="education">Formação acadêmica <span>(opcional)</span></label>
+          <textarea id="education" name="education" rows="2" maxlength="600" aria-describedby="entry-help" placeholder="Ensino Médio | Escola | conclusão prevista em 2027"></textarea>
+          <label for="experience">Experiência profissional <span>(opcional)</span></label>
+          <textarea id="experience" name="experience" rows="3" maxlength="1800" aria-describedby="entry-help" placeholder="Cargo | empresa | período | atividades e resultados"></textarea>
+          <label for="projects">Projetos e atividades <span>(opcional)</span></label>
+          <textarea id="projects" name="projects" rows="3" maxlength="1300" aria-describedby="entry-help project-help" placeholder="Projeto ou atividade | instituição | período | sua contribuição"></textarea>
+          <p id="project-help" class="help">Se você está buscando o primeiro emprego, destaque projetos escolares, trabalho voluntário ou atividades reais que você conseguiu entregar.</p>
+          <label for="courses">Cursos e certificações <span>(opcional)</span></label>
+          <textarea id="courses" name="courses" rows="2" maxlength="650" aria-describedby="entry-help" placeholder="Nome do curso | instituição | ano"></textarea>
+          <label for="skills">Competências técnicas <span>(opcional)</span></label>
+          <textarea id="skills" name="skills" rows="2" maxlength="400" placeholder="Separe por vírgula. Ex.: Excel básico, controle de estoque"></textarea>
+          <label for="soft-skills">Competências comportamentais <span>(opcional)</span></label>
+          <textarea id="soft-skills" name="softSkills" rows="2" maxlength="350" placeholder="Separe por vírgula. Ex.: trabalho em equipe, comunicação"></textarea>
+          <div id="resume-suggestions" class="resume-suggestions" hidden></div>
+          <details class="form-extra">
+            <summary>Adicionar resumo, portfólio ou idiomas</summary>
+            <label for="summary">Resumo profissional <span>(opcional)</span></label>
+            <textarea id="summary" name="summary" rows="2" maxlength="400" placeholder="Descreva brevemente sua atuação ou experiências relevantes."></textarea>
+            <label for="portfolio">LinkedIn ou portfólio <span>(opcional)</span></label>
+            <input id="portfolio" name="portfolio" maxlength="150" autocomplete="off">
+            <label for="languages">Idiomas <span>(opcional)</span></label>
+            <input id="languages" name="languages" maxlength="150" placeholder="Ex.: Inglês intermediário">
+          </details>
+          <p class="help">Os dados ficam nesta página enquanto ela estiver aberta. CPF, endereço completo e data de nascimento são dispensáveis.</p>
+          <div class="form-actions">
+            <button class="button" type="submit">Gerar currículo</button>
+            <button class="button button-outline" id="resume-example" type="button">Usar exemplo fictício</button>
+          </div>
+        </form>
+
+        <div id="resume-output" class="output-panel" tabindex="-1">
+          <div class="empty">
+            <strong>Seu currículo aparece aqui</strong>
+            <p>Revise a prévia antes de baixar o PDF. Em candidaturas online, confira também os campos importados pela plataforma.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="frame footer-inner">
+      <span>Workers · Demonstração acadêmica</span>
+      <span>Gratuita, sem cadastro e com processamento no navegador.</span>
+    </div>
+  </footer>
+
+  <noscript><p class="frame">Ative o JavaScript para usar os geradores.</p></noscript>
+</body>
+</html>
