@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/workers/ProgressBar';
 import { Screen } from '@/components/workers/Screen';
 import { useProgress } from '@/context/progress-context';
 import { getTrackById } from '@/data/tracks';
+import { trackIcons } from '@/components/workers/track-icons';
 import { colors, radius, spacing } from '@/theme/colors';
 
 export default function HomeScreen() {
@@ -31,8 +32,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>O que você vai testar amanhã?</Text>
-          <Text style={styles.bodyText}>• Escolha de trilha por área</Text>
+          <Text style={styles.cardTitle}>O que você pode fazer</Text>
           <Text style={styles.bodyText}>• Roadmap com etapas práticas</Text>
           <Text style={styles.bodyText}>• Materiais recomendados</Text>
           <Text style={styles.bodyText}>• Marcação de progresso e evidências</Text>
@@ -53,11 +53,11 @@ export default function HomeScreen() {
 
       <View style={styles.hero}>
         <View style={styles.heroText}>
-          <Text style={styles.greeting}>Olá, {userName} 👋</Text>
+          <Text style={styles.greeting}>Olá, {userName}</Text>
           <Text style={styles.title}>Seu caminho para {track.targetRole}</Text>
           <Text style={styles.description}>{track.description}</Text>
         </View>
-        <Image source={track.icon} style={styles.heroIcon} />
+        <Image source={trackIcons[track.id]} style={styles.heroIcon} />
       </View>
 
       <View style={styles.progressCard}>
@@ -72,6 +72,8 @@ export default function HomeScreen() {
         </View>
         <ProgressBar value={progress} showLabel={false} />
       </View>
+
+      <AppButton title="Ver roadmap completo" onPress={() => router.push(`/track/${track.id}` as never)} />
 
       {nextModule ? (
         <View style={styles.nextCard}>
@@ -118,7 +120,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <AppButton title="Ver roadmap completo" onPress={() => router.push(`/track/${track.id}` as never)} />
     </Screen>
   );
 }
@@ -127,11 +128,6 @@ const styles = StyleSheet.create({
   topBrand: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  mark: {
-    width: 44,
-    height: 44,
-    resizeMode: 'contain',
   },
   logo: {
     width: 124,
@@ -161,7 +157,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   emptyDescription: {
-    color: '#D7EEF7',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 23,
   },
@@ -189,13 +185,13 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   description: {
-    color: '#D7EEF7',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 23,
   },
   heroIcon: {
-    width: 104,
-    height: 104,
+    width: 76,
+    height: 76,
     resizeMode: 'contain',
     alignSelf: 'center',
   },

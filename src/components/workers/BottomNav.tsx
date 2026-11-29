@@ -29,6 +29,9 @@ export function BottomNav() {
           return (
             <Pressable
               key={item.path}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: active }}
               onPress={() => router.replace(item.path as never)}
               style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.pressed]}>
               <Text style={[styles.icon, active && styles.iconActive]}>{item.icon}</Text>
@@ -51,9 +54,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    backgroundColor: 'rgba(243,247,251,0.97)',
+    backgroundColor: colors.background,
   },
   nav: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 652,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

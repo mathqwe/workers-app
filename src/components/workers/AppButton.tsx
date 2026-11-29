@@ -13,6 +13,7 @@ type AppButtonProps = {
 export function AppButton({ title, onPress, variant = 'primary', style, disabled }: AppButtonProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

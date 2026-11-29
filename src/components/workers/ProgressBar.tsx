@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius } from '@/theme/colors';
+import { brand, colors, radius } from '@/theme/colors';
 
 type ProgressBarProps = {
   value: number;
@@ -13,7 +13,7 @@ export function ProgressBar({ value, showLabel = true, label, dark }: ProgressBa
   const safeValue = Math.max(0, Math.min(100, value));
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} accessibilityRole="progressbar" accessibilityLabel={label ?? 'Progresso'} accessibilityValue={{ min: 0, max: 100, now: safeValue }}>
       {showLabel && (
         <View style={styles.labelRow}>
           <Text style={[styles.label, dark && styles.labelDark]}>{label ?? 'Progresso'}</Text>
@@ -21,7 +21,7 @@ export function ProgressBar({ value, showLabel = true, label, dark }: ProgressBa
         </View>
       )}
       <View style={[styles.track, dark && styles.trackDark]}>
-        <View style={[styles.fill, { width: `${safeValue}%` }]} />
+        <View style={[styles.fill, dark && styles.fillDark, { width: `${safeValue}%` }]} />
       </View>
     </View>
   );
@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   labelDark: {
-    color: '#D7EEF7',
+    color: colors.onDark,
   },
   percent: {
     color: colors.navy900,
@@ -63,7 +63,8 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    backgroundColor: colors.cyan500,
+    backgroundColor: brand.blue,
     borderRadius: radius.sm,
   },
+  fillDark: { backgroundColor: brand.sky },
 });

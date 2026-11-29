@@ -1,8 +1,9 @@
 import { PropsWithChildren } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme/colors';
+import { useProgress } from '@/context/progress-context';
+import { colors, radius, spacing } from '@/theme/colors';
 import { BottomNav } from './BottomNav';
 
 type ScreenProps = PropsWithChildren<{
@@ -12,6 +13,7 @@ type ScreenProps = PropsWithChildren<{
 }>;
 
 export function Screen({ children, withNav = true, scroll = true, dark }: ScreenProps) {
+  const { notice, user } = useProgress();
   const Container = scroll ? ScrollView : View;
 
   return (
@@ -19,6 +21,7 @@ export function Screen({ children, withNav = true, scroll = true, dark }: Screen
       <Container
         style={styles.container}
         contentContainerStyle={scroll ? [styles.content, withNav && styles.contentWithNav] : undefined}>
+        {user && notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
         {children}
       </Container>
       {withNav && <BottomNav />}
@@ -38,9 +41,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 700,
     padding: spacing.lg,
     gap: spacing.lg,
   },
+  notice: { backgroundColor: colors.warningSoft, color: colors.text, borderRadius: radius.md, padding: spacing.md },
   contentWithNav: {
     paddingBottom: 124,
   },

@@ -13,7 +13,12 @@ type ModuleCardProps = {
 
 export function ModuleCard({ module, index, completed, hasEvidence, onPress }: ModuleCardProps) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={module.title}
+      accessibilityHint={completed ? 'Etapa concluída' : 'Etapa a fazer'}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.timelineArea}>
         <View style={[styles.step, completed && styles.stepCompleted]}>
           <Text style={[styles.stepText, completed && styles.stepTextCompleted]}>

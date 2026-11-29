@@ -12,6 +12,7 @@ export function BrandHeader({ title, subtitle, compact }: BrandHeaderProps) {
   return (
     <View style={styles.container}>
       <Image
+        accessibilityLabel="Workers"
         source={require('../../../assets/images/workers/logo-full.png')}
         style={[styles.logo, compact && styles.logoCompact]}
       />

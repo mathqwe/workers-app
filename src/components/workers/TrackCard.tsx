@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { trackIcons } from '@/components/workers/track-icons';
 import { colors, radius, spacing } from '@/theme/colors';
 import type { Track } from '@/types/learning';
 
@@ -12,10 +13,13 @@ type TrackCardProps = {
 export function TrackCard({ track, onPress, selected }: TrackCardProps) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={track.title}
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.card, selected && styles.selected, pressed && styles.pressed]}>
       <View style={styles.iconBox}>
-        <Image source={track.icon} style={styles.icon} />
+        <Image source={trackIcons[track.id]} style={styles.icon} />
       </View>
 
       <View style={styles.textArea}>
@@ -47,7 +51,7 @@ const styles = StyleSheet.create({
   },
   selected: {
     borderColor: colors.cyan600,
-    backgroundColor: '#F8FDFF',
+    backgroundColor: colors.cyanSoft,
   },
   pressed: {
     opacity: 0.9,

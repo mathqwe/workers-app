@@ -1,240 +1,312 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  createContext,
-  PropsWithChildren,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import {
-  loginUser,
-  logoutUser,
-  registerUser,
-  restoreLocalUser,
-  subscribeToAuthUser,
-} from '@/services/authService';
+import { getModuleById } from '@/data/tracks';
+import { loginUser, logoutUser, registerUser, restoreLocalUser, subscribeToAuthUser } from '@/services/authService';
 import type { PickedEvidence } from '@/services/certificateService';
 import { isFirebaseConfigured } from '@/services/firebase';
-import {
-  loadRemoteUserState,
-  saveEvidence,
-  saveProgress,
-  saveSelectedTrack,
-} from '@/services/progressService';
+import { loadRemoteUserState, saveEvidence, saveProgress, saveSelectedTrack } from '@/services/progressService';
 import type { CertificateEvidence, Track, UserProfile } from '@/types/learning';
 
 type LoginPayload = { email: string; password: string };
-type RegisterPayload = { name: string; email: string; password: string };
+type RegisterPayload = LoginPayload & { name: string };
+type PendingModule = { trackId: string; moduleId: string; completed: boolean };
 type StoredAppState = {
   selectedTrackId: string | null;
   completedModules: Record<string, boolean>;
   evidences: CertificateEvidence[];
+  pendingTrack?: { id: string };
+  pendingModules?: Record<string, PendingModule>;
 };
-
-type AppContextValue = {
+type Session = { user: UserProfile; progress: StoredAppState };
+type AppContextValue = StoredAppState & {
   isReady: boolean;
   user: UserProfile | null;
-  selectedTrackId: string | null;
-  completedModules: Record<string, boolean>;
-  evidences: CertificateEvidence[];
+  notice: string;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   setSelectedTrackId: (trackId: string) => void;
   isModuleCompleted: (moduleId: string) => boolean;
   toggleModule: (moduleId: string) => void;
-  addEvidence: (
-    moduleId: string,
-    trackId: string,
-    title: string,
-    file: PickedEvidence,
-  ) => void;
+  addEvidence: (moduleId: string, trackId: string, title: string, file: PickedEvidence) => void;
   hasEvidence: (moduleId: string) => boolean;
   getEvidenceByModule: (moduleId: string) => CertificateEvidence | undefined;
   getTrackProgress: (track: Track) => number;
   getCompletedCount: (track: Track) => number;
 };
 
-const APP_STATE_KEY = '@workers/app-state';
+const LEGACY_STATE_KEY = '@workers/app-state';
+const EMPTY_STATE: StoredAppState = { selectedTrackId: null, completedModules: {}, evidences: [] };
 const AppContext = createContext<AppContextValue | null>(null);
+
+function keyFor(userId: string) {
+  return LEGACY_STATE_KEY + ':' + userId;
+}
+
+function isRemote(user: UserProfile) {
+  return isFirebaseConfigured && !user.id.startsWith('local-');
+}
+
+async function loadStoredState(user: UserProfile, allowLegacy: boolean): Promise<StoredAppState> {
+  const key = keyFor(user.id);
+  const stored = await AsyncStorage.getItem(key);
+  const legacy = !stored && allowLegacy ? await AsyncStorage.getItem(LEGACY_STATE_KEY) : null;
+  const raw = stored ?? legacy;
+  if (!raw) return EMPTY_STATE;
+
+  let parsed: StoredAppState;
+  try {
+    parsed = { ...EMPTY_STATE, ...JSON.parse(raw) };
+  } catch {
+    return EMPTY_STATE;
+  }
+
+  if (legacy) {
+    await AsyncStorage.setItem(key, JSON.stringify(parsed));
+    await AsyncStorage.removeItem(LEGACY_STATE_KEY);
+  }
+  return parsed;
+}
 
 export function ProgressProvider({ children }: PropsWithChildren) {
   const [isReady, setIsReady] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [selectedTrackIdState, setSelectedTrackIdState] = useState<string | null>(null);
-  const [completedModules, setCompletedModules] = useState<Record<string, boolean>>({});
-  const [evidences, setEvidences] = useState<CertificateEvidence[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
+  const [notice, setNotice] = useState('');
+  const current = useRef<Session | null>(null);
+  const revision = useRef(0);
+  const authenticating = useRef(false);
+  const diskWrites = useRef(Promise.resolve());
 
-  async function applyUser(nextUser: UserProfile | null) {
-    setUser(nextUser);
+  const publish = useCallback((next: Session | null) => {
+    current.current = next;
+    setSession(next);
+  }, []);
 
-    if (!nextUser) {
-      setSelectedTrackIdState(null);
-      setCompletedModules({});
-      setEvidences([]);
+  const updateProgress = useCallback((userId: string, change: (progress: StoredAppState) => StoredAppState) => {
+    const active = current.current;
+    if (!active || active.user.id !== userId) return;
+
+    const progress = change(active.progress);
+    if (progress === active.progress) return;
+    publish({ user: active.user, progress });
+    diskWrites.current = diskWrites.current
+      .then(() => AsyncStorage.setItem(keyFor(userId), JSON.stringify(progress)))
+      .catch(() => {
+        if (current.current?.user.id === userId) {
+          setNotice('Não foi possível salvar a última alteração neste dispositivo.');
+        }
+      });
+  }, [publish]);
+
+  const syncChanges = useCallback((active: Session, changes: Partial<StoredAppState>) => {
+    const { user } = active;
+    if (!isRemote(user)) return;
+    const version = revision.current;
+
+    async function flush(write: Promise<void>, acknowledge: (progress: StoredAppState) => StoredAppState) {
+      try {
+        await write;
+        if (version === revision.current) updateProgress(user.id, acknowledge);
+      } catch {
+        if (version === revision.current) {
+          setNotice('Sincronização pendente. O app tentará novamente ao entrar.');
+        }
+      }
+    }
+
+    const track = changes.pendingTrack;
+    if (track) {
+      void flush(saveSelectedTrack(user.id, track.id), (progress) =>
+        progress.pendingTrack === track ? { ...progress, pendingTrack: undefined } : progress);
+    }
+
+    for (const pending of Object.values(changes.pendingModules ?? {})) {
+      void flush(saveProgress({ ...pending, userId: user.id }), (progress) => {
+        if (progress.pendingModules?.[pending.moduleId] !== pending) return progress;
+        const pendingModules = { ...progress.pendingModules };
+        delete pendingModules[pending.moduleId];
+        return { ...progress, pendingModules };
+      });
+    }
+
+    for (const evidence of changes.evidences ?? []) {
+      if (evidence.status !== 'local') continue;
+      void flush(saveEvidence(user.id, evidence), (progress) =>
+        progress.evidences.includes(evidence)
+          ? { ...progress, evidences: progress.evidences.map((item) =>
+              item === evidence ? { ...item, status: 'sent' } : item) }
+          : progress);
+    }
+  }, [updateProgress]);
+
+  const applyUser = useCallback(async (user: UserProfile | null, allowLegacy = false) => {
+    const version = ++revision.current;
+    setNotice('');
+    if (!user) {
+      publish(null);
+      setIsReady(true);
       return;
     }
 
-    if (isFirebaseConfigured && !nextUser.id.startsWith('local-')) {
-      const remoteState = await loadRemoteUserState(nextUser.id);
-      setSelectedTrackIdState(remoteState.selectedTrackId ?? nextUser.selectedTrackId ?? null);
-      setCompletedModules(remoteState.completedModules);
-      setEvidences(remoteState.evidences);
-      return;
+    if (current.current?.user.id !== user.id) publish(null);
+    await diskWrites.current;
+    let progress = EMPTY_STATE;
+    let warning = '';
+    try {
+      progress = await loadStoredState(user, allowLegacy);
+    } catch {
+      warning = 'Não foi possível restaurar o progresso deste dispositivo.';
     }
 
-    setSelectedTrackIdState(nextUser.selectedTrackId ?? null);
-  }
+    if (isRemote(user)) {
+      try {
+        const remote = await loadRemoteUserState(user.id);
+        const completedModules = { ...remote.completedModules };
+        for (const item of Object.values(progress.pendingModules ?? {})) {
+          completedModules[item.moduleId] = item.completed;
+        }
+        const localEvidence = new Map(progress.evidences.map((item) => [item.id, item]));
+        const evidences = new Map<string, CertificateEvidence>(remote.evidences.map((item) => {
+          const local = localEvidence.get(item.id);
+          return [item.id, { ...item, fileUri: local?.createdAt === item.createdAt ? local.fileUri : undefined }];
+        }));
+        for (const item of progress.evidences) {
+          if (item.status === 'local') evidences.set(item.id, item);
+        }
+        progress = {
+          ...progress,
+          selectedTrackId: progress.pendingTrack?.id ?? remote.selectedTrackId ?? user.selectedTrackId ?? null,
+          completedModules,
+          evidences: Array.from(evidences.values()),
+        };
+      } catch {
+        warning = 'Sem acesso ao progresso na nuvem. Mostrando os dados deste dispositivo.';
+      }
+    }
+
+    if (version !== revision.current) return;
+    const active = { user, progress };
+    publish(active);
+    setNotice(warning);
+    diskWrites.current = diskWrites.current
+      .then(() => AsyncStorage.setItem(keyFor(user.id), JSON.stringify(progress)))
+      .catch(() => {
+        if (version === revision.current) setNotice('Não foi possível atualizar o cache deste dispositivo.');
+      });
+    setIsReady(true);
+    syncChanges(active, progress);
+  }, [publish, syncChanges]);
 
   useEffect(() => {
     let mounted = true;
-
-    async function restoreLocalMode() {
-      const [savedUser, savedState] = await Promise.all([
-        restoreLocalUser(),
-        AsyncStorage.getItem(APP_STATE_KEY),
-      ]);
-
-      if (!mounted) return;
-      setUser(savedUser);
-
-      if (savedState) {
-        try {
-          const parsed = JSON.parse(savedState) as StoredAppState;
-          setSelectedTrackIdState(parsed.selectedTrackId ?? null);
-          setCompletedModules(parsed.completedModules ?? {});
-          setEvidences(parsed.evidences ?? []);
-        } catch {
-          await AsyncStorage.removeItem(APP_STATE_KEY);
+    const sessionRevision = revision;
+    const restore = async () => {
+      try {
+        const user = await restoreLocalUser();
+        if (mounted) await applyUser(user, true);
+      } catch {
+        if (mounted) {
+          setNotice('Não foi possível restaurar a sessão deste dispositivo.');
+          setIsReady(true);
         }
       }
+    };
 
-      setIsReady(true);
-    }
-
-    if (!isFirebaseConfigured) {
-      void restoreLocalMode();
-      return () => {
-        mounted = false;
-      };
-    }
-
-    const unsubscribe = subscribeToAuthUser(
-      (authenticatedUser) => {
-        if (!mounted) return;
-        void applyUser(authenticatedUser)
-          .catch(() => undefined)
-          .finally(() => mounted && setIsReady(true));
-      },
-      () => mounted && setIsReady(true),
-    );
+    const unsubscribe = isFirebaseConfigured
+      ? subscribeToAuthUser(
+          (user) => { if (mounted) void applyUser(user); },
+          (error) => {
+            if (mounted) {
+              setNotice(error.message);
+              setIsReady(true);
+            }
+          },
+          () => authenticating.current,
+        )
+      : undefined;
+    if (!isFirebaseConfigured) void restore();
 
     return () => {
       mounted = false;
+      sessionRevision.current++;
       unsubscribe?.();
     };
-  }, []);
+  }, [applyUser]);
 
-  useEffect(() => {
-    if (!isReady) return;
+  async function authenticate(action: () => Promise<UserProfile>) {
+    authenticating.current = true;
+    try {
+      await applyUser(await action());
+    } finally {
+      authenticating.current = false;
+    }
+  }
 
-    const state: StoredAppState = {
-      selectedTrackId: user?.selectedTrackId ?? selectedTrackIdState,
-      completedModules,
-      evidences,
-    };
+  const progress = session?.progress ?? EMPTY_STATE;
+  const { completedModules, evidences } = progress;
+  const getCompletedCount = (track: Track) =>
+    track.modules.filter((module) => completedModules[module.id]).length;
 
-    void AsyncStorage.setItem(APP_STATE_KEY, JSON.stringify(state));
-  }, [completedModules, evidences, isReady, selectedTrackIdState, user?.selectedTrackId]);
+  const value: AppContextValue = {
+    ...progress,
+    isReady,
+    notice,
+    user: session?.user ?? null,
+    login: (payload) => authenticate(() => loginUser(payload)),
+    register: (payload) => authenticate(() => registerUser(payload)),
+    logout: async () => {
+      await diskWrites.current;
+      await logoutUser();
+      await applyUser(null);
+    },
+    setSelectedTrackId: (trackId) => {
+      const active = current.current;
+      if (!active) return;
+      const pendingTrack = isRemote(active.user) ? { id: trackId } : undefined;
+      updateProgress(active.user.id, (state) => ({ ...state, selectedTrackId: trackId, pendingTrack }));
+      syncChanges(active, { pendingTrack });
+    },
+    isModuleCompleted: (moduleId) => Boolean(completedModules[moduleId]),
+    toggleModule: (moduleId) => {
+      const active = current.current;
+      const result = getModuleById(moduleId);
+      if (!active || !result) return;
 
-  const value = useMemo<AppContextValue>(() => {
-    const selectedTrackId = user?.selectedTrackId ?? selectedTrackIdState;
-
-    return {
-      isReady,
-      user,
-      selectedTrackId,
-      completedModules,
-      evidences,
-      login: async (payload) => {
-        const authenticatedUser = await loginUser(payload);
-        await applyUser(authenticatedUser);
-      },
-      register: async (payload) => {
-        const authenticatedUser = await registerUser(payload);
-        setCompletedModules({});
-        setEvidences([]);
-        await applyUser(authenticatedUser);
-      },
-      logout: async () => {
-        await logoutUser();
-        await AsyncStorage.removeItem(APP_STATE_KEY);
-        await applyUser(null);
-      },
-      setSelectedTrackId: (trackId) => {
-        setSelectedTrackIdState(trackId);
-        setUser((current) => (current ? { ...current, selectedTrackId: trackId } : current));
-        if (user) void saveSelectedTrack(user.id, trackId).catch(() => undefined);
-      },
-      isModuleCompleted: (moduleId) => Boolean(completedModules[moduleId]),
-      toggleModule: (moduleId) => {
-        setCompletedModules((current) => {
-          const completed = !current[moduleId];
-
-          if (user && selectedTrackId) {
-            void saveProgress({
-              userId: user.id,
-              trackId: selectedTrackId,
-              moduleId,
-              completed,
-            }).catch(() => undefined);
-          }
-
-          const updated = { ...current };
-          if (completed) updated[moduleId] = true;
-          else delete updated[moduleId];
-          return updated;
-        });
-      },
-      addEvidence: (moduleId, trackId, title, file) => {
-        const evidence: CertificateEvidence = {
-          id: `evidence-${moduleId}`,
-          moduleId,
-          trackId,
-          title,
-          fileName: file.fileName,
-          fileUri: file.fileUri,
-          mimeType: file.mimeType,
-          size: file.size,
-          createdAt: new Date().toISOString(),
-          status: user && !user.id.startsWith('local-') ? 'sent' : 'local',
-        };
-
-        setEvidences((current) => [
-          ...current.filter((item) => item.moduleId !== moduleId),
-          evidence,
-        ]);
-
-        if (user) void saveEvidence(user.id, evidence).catch(() => undefined);
-      },
-      hasEvidence: (moduleId) => evidences.some((item) => item.moduleId === moduleId),
-      getEvidenceByModule: (moduleId) =>
-        evidences.find((item) => item.moduleId === moduleId),
-      getTrackProgress: (track) =>
-        track.modules.length === 0
-          ? 0
-          : Math.round(
-              (track.modules.filter((module) => completedModules[module.id]).length /
-                track.modules.length) *
-                100,
-            ),
-      getCompletedCount: (track) =>
-        track.modules.filter((module) => completedModules[module.id]).length,
-    };
-  }, [completedModules, evidences, isReady, selectedTrackIdState, user]);
-
+      const completed = !active.progress.completedModules[moduleId];
+      const pending = { trackId: result.track.id, moduleId, completed };
+      const pendingModules = isRemote(active.user) ? { [moduleId]: pending } : undefined;
+      updateProgress(active.user.id, (state) => ({
+        ...state,
+        completedModules: { ...state.completedModules, [moduleId]: completed },
+        pendingModules: { ...state.pendingModules, ...pendingModules },
+      }));
+      syncChanges(active, { pendingModules });
+    },
+    addEvidence: (moduleId, trackId, title, file) => {
+      const active = current.current;
+      if (!active) return;
+      const evidence: CertificateEvidence = {
+        id: 'evidence-' + moduleId,
+        moduleId,
+        trackId,
+        title,
+        ...file,
+        createdAt: new Date().toISOString(),
+        status: 'local',
+      };
+      updateProgress(active.user.id, (state) => ({
+        ...state,
+        evidences: [...state.evidences.filter((item) => item.moduleId !== moduleId), evidence],
+      }));
+      syncChanges(active, { evidences: [evidence] });
+    },
+    hasEvidence: (moduleId) => evidences.some((item) => item.moduleId === moduleId),
+    getEvidenceByModule: (moduleId) => evidences.find((item) => item.moduleId === moduleId),
+    getTrackProgress: (track) =>
+      track.modules.length ? Math.round(getCompletedCount(track) / track.modules.length * 100) : 0,
+    getCompletedCount,
+  };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 

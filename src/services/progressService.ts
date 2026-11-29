@@ -1,4 +1,4 @@
-import { get, ref, remove, set, update } from 'firebase/database';
+import { get, ref, remove, set } from 'firebase/database';
 
 import { database, isFirebaseConfigured } from '@/services/firebase';
 import type { CertificateEvidence } from '@/types/learning';
@@ -83,11 +83,11 @@ export async function saveEvidence(userId: string, evidence: CertificateEvidence
     trackId: evidence.trackId,
     title: evidence.title,
     fileName: evidence.fileName,
-    mimeType: evidence.mimeType,
-    size: evidence.size,
+    ...(evidence.mimeType ? { mimeType: evidence.mimeType } : {}),
+    ...(evidence.size !== undefined ? { size: evidence.size } : {}),
     createdAt: evidence.createdAt,
     status: 'sent',
   };
 
-  await update(ref(database, `users/${userId}/evidences/${evidence.id}`), remoteEvidence);
+  await set(ref(database, `users/${userId}/evidences/${evidence.id}`), remoteEvidence);
 }

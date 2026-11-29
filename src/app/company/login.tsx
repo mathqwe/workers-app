@@ -11,7 +11,7 @@ export default function CompanyLoginScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.content}>
-        <Image source={require('../../../assets/images/workers/logo-full.png')} style={styles.logo} />
+        <Image source={require('../../../assets/images/workers/logo-full-light.png')} style={styles.logo} />
 
         <View style={styles.card}>
           <Text style={styles.kicker}>Portal da empresa</Text>

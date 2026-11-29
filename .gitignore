@@ -44,3 +44,7 @@ app-example
 .env
 .env.local
 .env.*.local
+
+# Sprint local
+/Workers_Sprint_Mestre.md
+/apresentacao/

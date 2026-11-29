@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 
 import { AppButton } from '@/components/workers/AppButton';
 import { useProgress } from '@/context/progress-context';
+import { hasFirebaseEnvironment } from '@/services/firebase';
 import { colors, radius, spacing } from '@/theme/colors';
 
 export default function RegisterScreen() {
@@ -13,11 +14,20 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const demo = !hasFirebaseEnvironment;
 
   async function handleRegister() {
-    try { setSubmitting(true); await register({ name, email, password }); router.replace('/select-track' as never); }
-    catch (error) { Alert.alert('Não foi possível criar a conta', error instanceof Error ? error.message : 'Revise os dados e tente novamente.'); }
-    finally { setSubmitting(false); }
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      await register({ name, email, password });
+      router.replace('/');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Revise os dados e tente novamente.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -25,6 +35,7 @@ export default function RegisterScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
             <Text style={styles.backText}>‹</Text>
@@ -33,8 +44,8 @@ export default function RegisterScreen() {
           <View style={styles.backButtonPlaceholder} />
         </View>
 
-        <Text style={styles.title}>Criar conta</Text>
-        <Text style={styles.subtitle}>Informe seus dados para personalizar sua jornada no Workers.</Text>
+        <Text style={styles.title}>{demo ? 'Personalizar demonstração' : 'Criar conta'}</Text>
+        <Text style={styles.subtitle}>{demo ? 'Use um nome e um e-mail fictícios. Seu progresso fica neste dispositivo.' : 'Informe seus dados para personalizar sua jornada na Workers.'}</Text>
 
         <View style={styles.card}>
           <View style={styles.fieldGroup}>
@@ -61,7 +72,7 @@ export default function RegisterScreen() {
             />
           </View>
 
-          <View style={styles.fieldGroup}>
+          {!demo && <View style={styles.fieldGroup}>
             <Text style={styles.label}>Senha</Text>
             <TextInput
               value={password}
@@ -71,10 +82,12 @@ export default function RegisterScreen() {
               secureTextEntry
               style={styles.input}
             />
-          </View>
+          </View>}
 
-          <AppButton title={submitting ? "Criando conta..." : "Continuar"} onPress={handleRegister} disabled={submitting} />
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
+          <AppButton title={submitting ? 'Salvando…' : 'Continuar'} onPress={handleRegister} disabled={submitting} />
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -85,8 +98,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  keyboardView: {
-    flex: 1,
+  keyboardView: { flex: 1 },
+  content: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 520,
     padding: spacing.lg,
     gap: spacing.lg,
   },
@@ -141,6 +157,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   fieldGroup: {
     gap: spacing.sm,
   },

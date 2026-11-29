@@ -1,17 +1,20 @@
 import { router } from 'expo-router';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 
 import { AppButton } from '@/components/workers/AppButton';
 import { useProgress } from '@/context/progress-context';
+import { hasFirebaseEnvironment, firebaseConfigError } from '@/services/firebase';
 import { colors, radius, spacing } from '@/theme/colors';
 
 export default function LoginScreen() {
-  const { isReady, login, selectedTrackId, user } = useProgress();
+  const { isReady, login, selectedTrackId, user, notice } = useProgress();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const demo = !hasFirebaseEnvironment;
 
   useEffect(() => {
     if (!isReady || !user) return;
@@ -19,9 +22,15 @@ export default function LoginScreen() {
   }, [isReady, selectedTrackId, user]);
 
   async function handleLogin() {
-    try { setSubmitting(true); await login({ email, password }); }
-    catch (error) { Alert.alert('Não foi possível entrar', error instanceof Error ? error.message : 'Revise os dados e tente novamente.'); }
-    finally { setSubmitting(false); }
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      await login({ email, password });
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Revise os dados e tente novamente.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -29,15 +38,16 @@ export default function LoginScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.logoArea}>
-          <Image source={require('../../assets/images/workers/logo-full.png')} style={styles.logo} />
-          <Text style={styles.subtitle}>Seu caminho de aprendizado para a efetivação.</Text>
+          <Image accessibilityLabel="Workers" source={require('../../assets/images/workers/logo-full-light.png')} style={styles.logo} />
+          <Text style={styles.subtitle}>Cresça além do seu limite.</Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.title}>Entrar</Text>
+          <Text style={styles.title}>{demo ? 'Experimente o Workers' : 'Entrar'}</Text>
           <Text style={styles.description}>
-            Acesse sua trilha, veja os próximos passos e registre sua evolução.
+            {demo ? 'Demonstração local. Use um e-mail fictício para salvar seu progresso neste dispositivo.' : 'Acesse sua trilha, veja os próximos passos e registre sua evolução.'}
           </Text>
 
           <View style={styles.fieldGroup}>
@@ -45,7 +55,8 @@ export default function LoginScreen() {
             <TextInput
               value={email}
               onChangeText={setEmail}
-              placeholder="Digite seu e-mail"
+              accessibilityLabel="E-mail"
+              placeholder={demo ? 'aprendiz@example.com' : 'Digite seu e-mail'}
               placeholderTextColor={colors.textMuted}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -53,30 +64,43 @@ export default function LoginScreen() {
             />
           </View>
 
-          <View style={styles.fieldGroup}>
+          {!demo && <View style={styles.fieldGroup}>
             <Text style={styles.label}>Senha</Text>
             <TextInput
               value={password}
               onChangeText={setPassword}
+              accessibilityLabel="Senha"
               placeholder="Digite sua senha"
               placeholderTextColor={colors.textMuted}
               secureTextEntry
               style={styles.input}
             />
-          </View>
+          </View>}
 
-          <AppButton title={submitting ? "Entrando..." : "Entrar"} onPress={handleLogin} disabled={submitting} />
+          {Boolean(errorMessage || notice || firebaseConfigError) && (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {errorMessage || notice || firebaseConfigError}
+            </Text>
+          )}
+          <AppButton
+            title={submitting ? 'Entrando…' : demo ? 'Entrar na demonstração' : 'Entrar'}
+            onPress={handleLogin}
+            disabled={submitting || !isReady}
+          />
 
           <View style={styles.linksRow}>
             <Pressable onPress={() => router.push('/register' as never)}>
-              <Text style={styles.link}>Criar minha conta</Text>
+              <Text style={styles.link}>{demo ? 'Personalizar nome' : 'Criar minha conta'}</Text>
             </Pressable>
-            <Text style={styles.dot}>•</Text>
-            <Pressable onPress={() => router.push('/forgot-password' as never)}>
-              <Text style={styles.linkMuted}>Esqueci minha senha</Text>
-            </Pressable>
+            {!demo && <>
+              <Text style={styles.dot}>•</Text>
+              <Pressable onPress={() => router.push('/forgot-password' as never)}>
+                <Text style={styles.linkMuted}>Esqueci minha senha</Text>
+              </Pressable>
+            </>}
           </View>
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -87,8 +111,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.navy950,
   },
-  keyboardView: {
-    flex: 1,
+  keyboardView: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 490,
     justifyContent: 'center',
     padding: spacing.lg,
   },
@@ -102,7 +130,7 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
   },
   subtitle: {
-    color: '#D5EAF2',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 22,
     fontWeight: '700',
@@ -130,6 +158,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 23,
   },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   fieldGroup: {
     gap: spacing.sm,
   },

@@ -80,15 +80,8 @@ if (isFirebaseConfigured) {
 
   database = getDatabase(firebaseApp, firebaseConfig.databaseURL);
 
-  if (__DEV__) {
-    console.info('[Workers/Firebase] Configuração carregada', {
-      projectId: firebaseConfig.projectId,
-      databaseHost: new URL(firebaseConfig.databaseURL).hostname,
-      platform: Platform.OS,
-    });
-  }
 } else if (__DEV__ && firebaseConfigError) {
-  console.error('[Workers/Firebase] Erro de configuração:', firebaseConfigError);
+  console.warn('[Workers/Firebase] Configuração inválida.');
 }
 
 export function requireFirebase() {

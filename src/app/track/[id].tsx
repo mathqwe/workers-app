@@ -7,6 +7,7 @@ import { ProgressBar } from '@/components/workers/ProgressBar';
 import { Screen } from '@/components/workers/Screen';
 import { useProgress } from '@/context/progress-context';
 import { getPhaseModules, getTrackById, phaseLabels } from '@/data/tracks';
+import { trackIcons } from '@/components/workers/track-icons';
 import { colors, radius, spacing } from '@/theme/colors';
 import type { TrackPhase } from '@/types/learning';
 
@@ -31,12 +32,14 @@ export default function TrackDetailScreen() {
       <AppButton title="Voltar" variant="outline" onPress={() => router.back()} />
 
       <View style={styles.headerCard}>
+        <View style={styles.headerRow}>
         <View style={styles.headerText}>
           <Text style={styles.kicker}>{track.area}</Text>
           <Text style={styles.title}>{track.targetRole}</Text>
           <Text style={styles.description}>{track.audience}</Text>
         </View>
-        <Image source={track.icon} style={styles.trackIcon} />
+        <Image source={trackIcons[track.id]} style={styles.trackIcon} />
+        </View>
         <View style={styles.progressBox}>
           <Text style={styles.progressLabel}>
             {getCompletedCount(track)}/{track.modules.length} etapas concluídas
@@ -88,8 +91,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     overflow: 'hidden',
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headerText: {
-    maxWidth: '72%',
+    flex: 1,
     gap: spacing.sm,
   },
   kicker: {
@@ -112,16 +116,13 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   description: {
-    color: '#D7EEF7',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 24,
   },
   trackIcon: {
-    position: 'absolute',
-    right: 12,
-    top: 92,
-    width: 132,
-    height: 132,
+    width: 70,
+    height: 70,
     resizeMode: 'contain',
     opacity: 0.94,
   },

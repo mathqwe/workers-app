@@ -22,8 +22,7 @@ export type AuthCredentials = { email: string; password: string };
 export type RegisterCredentials = AuthCredentials & { name: string };
 
 const LOCAL_USER_KEY = '@workers/local-user';
-
-type FirebaseLikeError = Error & { code?: string; customData?: unknown };
+const localNameKey = (email: string) => '@workers/local-name:' + email;
 
 function nameFromEmail(email: string) {
   const value = email.split('@')[0]?.replace(/[._-]/g, ' ').trim();
@@ -123,12 +122,11 @@ function firebaseErrorMessage(error: unknown) {
 }
 
 function logFirebaseError(context: string, error: unknown) {
-  const typedError = error as FirebaseLikeError;
-  console.error(`[Workers/Firebase] ${context}`, {
-    code: getErrorCode(error),
-    message: typedError?.message,
-    customData: typedError?.customData,
-  });
+  if (__DEV__) console.warn(context, getErrorCode(error) ?? 'Erro do Firebase sem código');
+}
+
+function validateEmail(email: string) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Informe um endereço de e-mail válido.');
 }
 
 function assertFirebaseConfiguration() {
@@ -150,15 +148,13 @@ async function createOrRepairFirebaseProfile(
   const existingProfile = snapshot.val() as Partial<UserProfile> | null;
 
   if (existingProfile) {
-    const selectedTrackSnapshot = await get(ref(database, `users/${uid}/selectedTrackId`));
     return {
       id: uid,
       name: existingProfile.name ?? preferredName ?? nameFromEmail(email ?? ''),
       email: existingProfile.email ?? email ?? '',
       role: existingProfile.role === 'company' ? 'company' : 'apprentice',
       companyId: existingProfile.companyId,
-      selectedTrackId:
-        (selectedTrackSnapshot.val() as string | null) ?? existingProfile.selectedTrackId,
+      selectedTrackId: existingProfile.selectedTrackId,
     };
   }
 
@@ -180,23 +176,28 @@ async function createOrRepairFirebaseProfile(
 
 export async function loginUser({ email, password }: AuthCredentials): Promise<UserProfile> {
   const cleanEmail = email.trim().toLowerCase();
-  if (!cleanEmail || !password) throw new Error('Informe e-mail e senha.');
+  validateEmail(cleanEmail);
 
   assertFirebaseConfiguration();
 
   if (!isFirebaseConfigured || !auth) {
-    const user = localUser(nameFromEmail(cleanEmail), cleanEmail);
+    const name = await AsyncStorage.getItem(localNameKey(cleanEmail));
+    const user = localUser(name ?? nameFromEmail(cleanEmail), cleanEmail);
     await saveLocalUser(user);
     return user;
   }
 
+  if (!password) throw new Error('Informe a senha.');
+  let authenticated = false;
   try {
     const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    authenticated = true;
     return await createOrRepairFirebaseProfile(
       credential.user.uid,
       credential.user.email,
     );
   } catch (error) {
+    if (authenticated) await signOut(auth);
     logFirebaseError('Falha no login', error);
     throw new Error(firebaseErrorMessage(error));
   }
@@ -210,26 +211,30 @@ export async function registerUser({
   const cleanName = name.trim();
   const cleanEmail = email.trim().toLowerCase();
 
-  if (!cleanName || !cleanEmail || password.length < 6) {
-    throw new Error('Informe nome, e-mail e uma senha com pelo menos 6 caracteres.');
-  }
+  validateEmail(cleanEmail);
+  if (!cleanName) throw new Error('Informe seu nome.');
 
   assertFirebaseConfiguration();
 
   if (!isFirebaseConfigured || !auth || !database) {
     const user = localUser(cleanName, cleanEmail);
+    await AsyncStorage.setItem(localNameKey(cleanEmail), cleanName);
     await saveLocalUser(user);
     return user;
   }
 
+  if (password.length < 6) throw new Error('Informe uma senha com pelo menos 6 caracteres.');
+  let authenticated = false;
   try {
     const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+    authenticated = true;
     return await createOrRepairFirebaseProfile(
       credential.user.uid,
       credential.user.email,
       cleanName,
     );
   } catch (error) {
+    if (authenticated) await signOut(auth);
     logFirebaseError('Falha no cadastro', error);
     throw new Error(firebaseErrorMessage(error));
   }
@@ -237,10 +242,11 @@ export async function registerUser({
 
 export async function requestPasswordReset(email: string) {
   const cleanEmail = email.trim().toLowerCase();
-  if (!cleanEmail) throw new Error('Informe seu e-mail.');
-
   assertFirebaseConfiguration();
-  if (!isFirebaseConfigured || !auth) return;
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('A recuperação de senha fica disponível apenas para contas do Firebase.');
+  }
+  validateEmail(cleanEmail);
 
   try {
     await sendPasswordResetEmail(auth, cleanEmail);
@@ -258,6 +264,7 @@ export async function logoutUser() {
 export function subscribeToAuthUser(
   onChange: (user: UserProfile | null) => void,
   onError?: (error: Error) => void,
+  isSigningIn?: () => boolean,
 ): Unsubscribe | null {
   assertFirebaseConfiguration();
   if (!isFirebaseConfigured || !auth) return null;
@@ -265,6 +272,7 @@ export function subscribeToAuthUser(
   return onAuthStateChanged(
     auth,
     async (firebaseUser) => {
+      if (isSigningIn?.()) return;
       if (!firebaseUser) {
         onChange(null);
         return;
@@ -275,8 +283,9 @@ export function subscribeToAuthUser(
           firebaseUser.uid,
           firebaseUser.email,
         );
-        onChange(profile);
+        if (!isSigningIn?.() && auth?.currentUser === firebaseUser) onChange(profile);
       } catch (error) {
+        if (isSigningIn?.() || auth?.currentUser !== firebaseUser) return;
         logFirebaseError('Falha ao restaurar a sessão', error);
         onError?.(new Error(firebaseErrorMessage(error)));
       }

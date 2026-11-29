@@ -16,7 +16,7 @@ export default function CertificatesScreen() {
         <Text style={styles.kicker}>Evidências</Text>
         <Text style={styles.title}>Registros de aprendizado</Text>
         <Text style={styles.description}>
-          Guarde aqui certificados, prints ou documentos que mostram que você praticou uma etapa da trilha.
+          Registre certificados, prints e documentos de uma etapa. Quando a sincronização está ativa, somente os dados do registro vão para a nuvem.
         </Text>
       </View>
 
@@ -37,7 +37,7 @@ export default function CertificatesScreen() {
                 <Text style={styles.evidenceTitle}>{evidence.title}</Text>
                 <Text style={styles.evidenceTrack}>{result?.track.title ?? 'Trilha'}</Text>
                 <Text style={styles.bodyText}>{evidence.fileName}</Text>
-                <Text style={styles.status}>{evidence.status === 'sent' ? 'Registro sincronizado' : 'Registrado no dispositivo'}</Text>
+                <Text style={styles.status}>{evidence.status === 'sent' ? 'Dados do registro sincronizados' : 'Registrado no dispositivo'}</Text>
               </View>
             );
           })}

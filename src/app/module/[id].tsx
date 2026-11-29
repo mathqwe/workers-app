@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/workers/AppButton';
 import { Screen } from '@/components/workers/Screen';
@@ -9,6 +10,7 @@ import { pickEvidenceFile } from '@/services/certificateService';
 import { colors, radius, spacing } from '@/theme/colors';
 
 export default function ModuleDetailScreen() {
+  const [evidenceError, setEvidenceError] = useState('');
   const params = useLocalSearchParams<{ id: string }>();
   const result = getModuleById(params.id);
   const { isModuleCompleted, toggleModule, addEvidence, hasEvidence, getEvidenceByModule } = useProgress();
@@ -28,8 +30,13 @@ export default function ModuleDetailScreen() {
   const evidenceAdded = hasEvidence(module.id);
 
   async function handleAddEvidence() {
-    try { const file = await pickEvidenceFile(); if (!file) return; addEvidence(module.id, track.id, module.title, file); Alert.alert('Evidência adicionada', `${file.fileName} foi registrado na sua jornada.`); }
-    catch { Alert.alert('Não foi possível adicionar', 'Selecione um PDF ou uma imagem e tente novamente.'); }
+    setEvidenceError('');
+    try {
+      const file = await pickEvidenceFile();
+      if (file) addEvidence(module.id, track.id, module.title, file);
+    } catch {
+      setEvidenceError('Não foi possível adicionar o arquivo. Selecione um PDF ou uma imagem e tente novamente.');
+    }
   }
 
   return (
@@ -93,10 +100,12 @@ export default function ModuleDetailScreen() {
           <View style={styles.evidenceBox}>
             <Text style={styles.evidenceTitle}>Evidência adicionada</Text>
             <Text style={styles.evidenceText}>{evidence.fileName}</Text>
+            <Text style={styles.evidenceText}>{evidence.status === 'sent' ? 'Dados do registro sincronizados' : 'Registrado no dispositivo'}</Text>
           </View>
         ) : null}
+        {evidenceError ? <Text accessibilityRole="alert" style={styles.error}>{evidenceError}</Text> : null}
         <AppButton
-          title={evidenceAdded ? 'Evidência registrada' : 'Adicionar evidência'}
+          title={evidenceAdded ? 'Substituir evidência' : 'Adicionar evidência'}
           variant={evidenceAdded ? 'success' : 'outline'}
           onPress={handleAddEvidence}
         />
@@ -140,7 +149,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   description: {
-    color: '#D7EEF7',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 24,
   },
@@ -246,6 +255,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   evidenceBox: {
     backgroundColor: colors.successSoft,
     borderRadius: radius.md,

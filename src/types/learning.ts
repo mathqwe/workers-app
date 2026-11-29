@@ -1,5 +1,3 @@
-import type { ImageSourcePropType } from 'react-native';
-
 export type MaterialType = 'course' | 'video' | 'article' | 'guide';
 
 export type Material = {
@@ -33,7 +31,6 @@ export type Track = {
   area: string;
   description: string;
   audience: string;
-  icon: ImageSourcePropType;
   modules: LearningModule[];
 };
 

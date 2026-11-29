@@ -15,7 +15,7 @@
     "android": {
       "package": "com.mathqwe.workers",
       "adaptiveIcon": {
-        "backgroundColor": "#010F37",
+        "backgroundColor": "#101B3B",
         "foregroundImage": "./assets/images/workers/adaptive-foreground.png"
       },
       "edgeToEdgeEnabled": true,
@@ -33,9 +33,9 @@
           "image": "./assets/images/workers/splash-logo.png",
           "imageWidth": 300,
           "resizeMode": "contain",
-          "backgroundColor": "#010F37",
+          "backgroundColor": "#101B3B",
           "dark": {
-            "backgroundColor": "#010F37"
+            "backgroundColor": "#101B3B"
           }
         }
       ]

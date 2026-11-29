@@ -1,22 +1,35 @@
 import { router } from 'expo-router';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 
 import { AppButton } from '@/components/workers/AppButton';
 import { requestPasswordReset } from '@/services/authService';
+import { hasFirebaseEnvironment } from '@/services/firebase';
 import { colors, radius, spacing } from '@/theme/colors';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const demo = !hasFirebaseEnvironment;
 
   async function handleSubmit() {
-    if (sent) { router.replace('/' as never); return; }
-    try { setSubmitting(true); await requestPasswordReset(email); setSent(true); }
-    catch (error) { Alert.alert('Não foi possível enviar', error instanceof Error ? error.message : 'Revise o e-mail e tente novamente.'); }
-    finally { setSubmitting(false); }
+    if (sent || demo) {
+      router.replace('/');
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage('');
+    try {
+      await requestPasswordReset(email);
+      setSent(true);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Revise o e-mail e tente novamente.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -33,10 +46,10 @@ export default function ForgotPasswordScreen() {
         </View>
 
         <Text style={styles.title}>Recuperar senha</Text>
-        <Text style={styles.subtitle}>Informe o e-mail da sua conta para receber as orientações de acesso.</Text>
+        <Text style={styles.subtitle}>{demo ? 'A demonstração local funciona sem senha.' : 'Informe o e-mail da sua conta para receber as orientações de acesso.'}</Text>
 
         <View style={styles.card}>
-          <View style={styles.fieldGroup}>
+          {!demo && <View style={styles.fieldGroup}>
             <Text style={styles.label}>E-mail</Text>
             <TextInput
               value={email}
@@ -47,8 +60,9 @@ export default function ForgotPasswordScreen() {
               autoCapitalize="none"
               style={styles.input}
             />
-          </View>
+          </View>}
 
+          {errorMessage ? <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text> : null}
           {sent ? (
             <View style={styles.successBox}>
               <Text style={styles.successTitle}>Solicitação registrada</Text>
@@ -58,7 +72,7 @@ export default function ForgotPasswordScreen() {
             </View>
           ) : null}
 
-          <AppButton title={sent ? 'Voltar para login' : submitting ? 'Enviando...' : 'Enviar orientação'} onPress={handleSubmit} disabled={submitting} />
+          <AppButton title={sent || demo ? 'Voltar para login' : submitting ? 'Enviando...' : 'Enviar orientação'} onPress={handleSubmit} disabled={submitting} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -72,6 +86,9 @@ const styles = StyleSheet.create({
   },
   keyboardView: {
     flex: 1,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 520,
     padding: spacing.lg,
     gap: spacing.lg,
   },
@@ -144,6 +161,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     fontSize: 15,
   },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
   successBox: {
     backgroundColor: colors.cyanSoft,
     borderRadius: radius.md,

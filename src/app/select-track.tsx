@@ -53,11 +53,6 @@ const styles = StyleSheet.create({
   brandRow: {
     alignItems: 'center',
   },
-  mark: {
-    width: 50,
-    height: 50,
-    resizeMode: 'contain',
-  },
   logo: {
     width: 124,
     height: 34,
@@ -91,7 +86,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
   },
   infoText: {
-    color: '#D7EEF7',
+    color: colors.onDark,
     fontSize: 15,
     lineHeight: 24,
     fontWeight: '600',

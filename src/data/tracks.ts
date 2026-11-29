@@ -37,15 +37,15 @@ const materials = {
     title: 'Excel - do básico ao intermediário',
     provider: 'Santander Open Academy',
     type: 'course' as const,
-    url: 'https://www.santanderopenacademy.com/pt_br/courses/excel.html/index.f',
+    url: 'https://app.santanderopenacademy.com/pt-BR/course/excel',
     note: 'Curso gratuito com certificado para reforçar análise e organização de dados.',
   },
   comunicacaoEmpresarial: {
-    id: 'mat-comunicacao-empresarial-fb',
-    title: 'Comunicação Empresarial',
-    provider: 'Fundação Bradesco',
+    id: 'mat-comunicacao-assertiva-evg',
+    title: 'Comunicação Assertiva',
+    provider: 'Escola Virtual de Governo',
     type: 'course' as const,
-    url: 'https://www.ev.org.br/cursos/comunicacao-empresarial',
+    url: 'https://www.escolavirtual.gov.br/programa/381/curso/1347',
     note: 'Base para postura, convivência profissional e comunicação no trabalho.',
   },
   comunicacaoEscrita: {
@@ -53,15 +53,15 @@ const materials = {
     title: 'Comunicação Escrita: Ortografia, Gramática e Texto',
     provider: 'Fundação Bradesco',
     type: 'course' as const,
-    url: 'https://www.ev.org.br/cursos/comunicacao-escrita-ortografia-gramatica-e-texto',
+    url: 'https://www.ev.org.br/cursos/comunicacao_escrita',
     note: 'Reforça escrita clara para e-mails, registros e comunicados.',
   },
   atendimentoPublico: {
-    id: 'mat-atendimento-publico-fb',
-    title: 'Atendimento ao Público',
-    provider: 'Fundação Bradesco',
+    id: 'mat-comunicacao-clientes-sebrae',
+    title: 'Comunicação e relacionamento com seus clientes',
+    provider: 'Sebrae',
     type: 'course' as const,
-    url: 'https://www.ev.org.br/cursos/atendimento-ao-publico',
+    url: 'https://loja.sebrae.com.br/comunicac-o-e-relacionamento-com-seus-clientes-1-372000017994',
     note: 'Útil para aprender escuta, cordialidade e registro de solicitações.',
   },
   outlook: {
@@ -69,7 +69,7 @@ const materials = {
     title: 'Treinamento do Outlook',
     provider: 'Microsoft Suporte',
     type: 'guide' as const,
-    url: 'https://support.microsoft.com/pt-br/office/treinamento-do-outlook-8a5b816d-9052-4190-a5eb-494512343cca',
+    url: 'https://support.microsoft.com/pt-br/outlook/outlook-training',
     note: 'Guia prático para caixa de entrada, calendário, pesquisa e organização de rotina.',
   },
   gestaoDocumental: {
@@ -128,12 +128,12 @@ const materials = {
     url: 'https://learn.microsoft.com/pt-br/training/powerplatform/power-bi',
     note: 'Roteiro oficial para começar a obter, tratar e visualizar dados no Power BI.',
   },
-  powerBiBradesco: {
-    id: 'mat-powerbi-fb',
-    title: 'Introdução à Análise de Dados - Microsoft Power BI',
-    provider: 'Fundação Bradesco',
+  powerBiIntroducao: {
+    id: 'mat-powerbi-introducao-microsoft',
+    title: 'Comece a criar com o Power BI',
+    provider: 'Microsoft Learn',
     type: 'course' as const,
-    url: 'https://www.ev.org.br/cursos/introducao-a-analise-de-dados-microsoft-power-bi',
+    url: 'https://learn.microsoft.com/pt-br/training/modules/get-started-with-power-bi/',
     note: 'Introdução curta para entender o papel da análise de dados e do Power BI.',
   },
   estoqueSebrae: {
@@ -186,11 +186,11 @@ const materials = {
   },
   ibmItSupport: {
     id: 'mat-ibm-it-support',
-    title: 'IT Support Basics',
+    title: 'Catálogo de suporte de TI',
     provider: 'IBM SkillsBuild',
     type: 'course' as const,
-    url: 'https://skillsbuild.org/students/course-catalog/it-support',
-    note: 'Fundamentos de suporte, hardware/software e diagnóstico para iniciantes.',
+    url: 'https://skillsbuild.org/pt-br/learning-catalog?languages=pt-br',
+    note: 'Procure por “suporte de TI” no catálogo em português para acessar os fundamentos da área.',
   },
 };
 
@@ -315,7 +315,7 @@ const adm: LearningModule[] = [
     practice:
       'Usando a planilha de demandas, escreva um resumo com total de itens, pendências, atrasos e próximos passos.',
     evidencePrompt: 'Anexe um relatório simples em PDF, print ou documento.',
-    materials: [materials.excelPratica, materials.comunicacaoEscrita, materials.powerBiBradesco],
+    materials: [materials.excelPratica, materials.comunicacaoEscrita, materials.powerBiIntroducao],
   },
 ];
 
@@ -438,7 +438,7 @@ const rh: LearningModule[] = [
     practice:
       'Use a planilha de triagem para criar um resumo com total por status e principais pendências.',
     evidencePrompt: 'Anexe relatório simples ou print de gráfico/indicador de RH.',
-    materials: [materials.excelPratica, materials.powerBiBradesco],
+    materials: [materials.excelPratica, materials.powerBiIntroducao],
   },
 ];
 
@@ -561,7 +561,7 @@ const logistica: LearningModule[] = [
     practice:
       'Use a planilha de estoque para gerar um resumo com itens críticos, divergências e materiais pendentes.',
     evidencePrompt: 'Anexe relatório simples ou print de dashboard/indicador.',
-    materials: [materials.excelPratica, materials.powerBiBradesco],
+    materials: [materials.excelPratica, materials.powerBiIntroducao],
   },
 ];
 
@@ -685,7 +685,7 @@ const facilities: LearningModule[] = [
     practice:
       'Use a planilha de solicitações para montar um resumo com total por status, atrasos e principais fornecedores envolvidos.',
     evidencePrompt: 'Anexe dashboard simples, print de tabela dinâmica ou certificado de Power BI/Excel.',
-    materials: [materials.excelPratica, materials.powerBiBradesco, materials.powerBiMicrosoft],
+    materials: [materials.excelPratica, materials.powerBiIntroducao, materials.powerBiMicrosoft],
   },
 ];
 
@@ -813,12 +813,6 @@ const ti: LearningModule[] = [
   },
 ];
 
-const administrativoIcon = require('../../assets/images/tracks/administrativo.png');
-const rhIcon = require('../../assets/images/tracks/rh.png');
-const logisticaIcon = require('../../assets/images/tracks/logistica.png');
-const facilitiesIcon = require('../../assets/images/tracks/facilities.png');
-const tiIcon = require('../../assets/images/tracks/ti.png');
-
 export const tracks: Track[] = [
   {
     id: 'administrativo',
@@ -827,7 +821,6 @@ export const tracks: Track[] = [
     area: 'Rotinas administrativas',
     description: 'Organização, atendimento, documentos, e-mails, controles e apoio às áreas internas.',
     audience: 'Para aprendizes que atuam com escritório, documentos, atendimento interno e planilhas.',
-    icon: administrativoIcon,
     modules: adm,
   },
   {
@@ -837,7 +830,6 @@ export const tracks: Track[] = [
     area: 'Pessoas e processos',
     description: 'Comunicação com pessoas, sigilo, triagem, integração, documentos e controles de RH.',
     audience: 'Para aprendizes que apoiam candidatos, colaboradores, integração, documentos e planilhas de pessoas.',
-    icon: rhIcon,
     modules: rh,
   },
   {
@@ -847,7 +839,6 @@ export const tracks: Track[] = [
     area: 'Estoque e operação',
     description: 'Recebimento, conferência, inventário, expedição, transporte e acuracidade operacional.',
     audience: 'Para aprendizes que atuam com estoque, almoxarifado, materiais, recebimento e expedição.',
-    icon: logisticaIcon,
     modules: logistica,
   },
   {
@@ -857,7 +848,6 @@ export const tracks: Track[] = [
     area: 'Ambiente, serviços e fornecedores',
     description: 'Solicitações internas, serviços prediais, fornecedores, recursos, viagens e indicadores.',
     audience: 'Para aprendizes que apoiam a operação do ambiente de trabalho e serviços internos.',
-    icon: facilitiesIcon,
     modules: facilities,
   },
   {
@@ -867,7 +857,6 @@ export const tracks: Track[] = [
     area: 'Suporte e tecnologia',
     description: 'Atendimento, chamados, diagnóstico básico, Microsoft 365, redes e documentação técnica.',
     audience: 'Para aprendizes que querem atuar com suporte técnico, usuários, equipamentos e chamados.',
-    icon: tiIcon,
     modules: ti,
   },
 ];
