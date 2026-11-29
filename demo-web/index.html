@@ -62,6 +62,7 @@
           <h2>Seu objetivo</h2>
           <label for="goal">Cargo, objetivo ou descrição da vaga</label>
           <textarea id="goal" name="goal" rows="5" maxlength="1800" required placeholder="Ex.: Assistente de logística com Excel, controle de estoque e inventário"></textarea>
+          <p class="help">Se colar uma vaga, coloque o cargo na primeira linha.</p>
           <label for="level">Experiência na área</label>
           <select id="level" name="level">
             <option value="base">Estou começando</option>
@@ -84,7 +85,7 @@
         <div id="roadmap-output" class="output-panel" tabindex="-1">
           <div class="empty">
             <strong>Seu plano aparece aqui</strong>
-            <p>Depois de gerar a trilha, você poderá marcar as etapas concluídas e imprimir o plano.</p>
+            <p>Veja as etapas no mapa e abra cada nó quando quiser explorar o conteúdo.</p>
           </div>
         </div>
       </div>
@@ -116,14 +117,30 @@
           <input id="location" name="location" maxlength="100" autocomplete="off">
           <label for="objective">Objetivo profissional</label>
           <textarea id="objective" name="objective" rows="2" maxlength="220" required placeholder="Ex.: Atuar como assistente de logística"></textarea>
-          <label for="experience">Experiências e projetos <span>(opcional)</span></label>
-          <textarea id="experience" name="experience" rows="3" maxlength="600" placeholder="Projeto, atividade e resultado observado. Uma experiência ou projeto por linha."></textarea>
-          <label for="education">Formação <span>(opcional)</span></label>
-          <textarea id="education" name="education" rows="2" maxlength="250" placeholder="Curso · instituição · ano ou previsão de conclusão"></textarea>
+          <p id="entry-help" class="help">Use uma linha por item. Se quiser separar título, instituição, período e descrição, use barras verticais (|). Nas descrições, diga o que fez, em que contexto e qual foi o resultado observado.</p>
+          <label for="education">Formação acadêmica <span>(opcional)</span></label>
+          <textarea id="education" name="education" rows="2" maxlength="600" aria-describedby="entry-help" placeholder="Ensino Médio | Escola | conclusão prevista em 2027"></textarea>
+          <label for="experience">Experiência profissional <span>(opcional)</span></label>
+          <textarea id="experience" name="experience" rows="3" maxlength="1800" aria-describedby="entry-help" placeholder="Cargo | empresa | período | atividades e resultados"></textarea>
+          <label for="projects">Projetos e atividades <span>(opcional)</span></label>
+          <textarea id="projects" name="projects" rows="3" maxlength="1300" aria-describedby="entry-help project-help" placeholder="Projeto ou atividade | instituição | período | sua contribuição"></textarea>
+          <p id="project-help" class="help">Se você está buscando o primeiro emprego, destaque projetos escolares, trabalho voluntário ou atividades reais que você conseguiu entregar.</p>
           <label for="courses">Cursos e certificações <span>(opcional)</span></label>
-          <textarea id="courses" name="courses" rows="2" maxlength="250" placeholder="Um curso por linha, com instituição e ano"></textarea>
-          <label for="skills">Habilidades <span>(opcional)</span></label>
-          <textarea id="skills" name="skills" rows="2" maxlength="200" placeholder="Separe por vírgula. Ex.: Excel básico, organização de estoque"></textarea>
+          <textarea id="courses" name="courses" rows="2" maxlength="650" aria-describedby="entry-help" placeholder="Nome do curso | instituição | ano"></textarea>
+          <label for="skills">Competências técnicas <span>(opcional)</span></label>
+          <textarea id="skills" name="skills" rows="2" maxlength="400" placeholder="Separe por vírgula. Ex.: Excel básico, controle de estoque"></textarea>
+          <label for="soft-skills">Competências comportamentais <span>(opcional)</span></label>
+          <textarea id="soft-skills" name="softSkills" rows="2" maxlength="350" placeholder="Separe por vírgula. Ex.: trabalho em equipe, comunicação"></textarea>
+          <div id="resume-suggestions" class="resume-suggestions" hidden></div>
+          <details class="form-extra">
+            <summary>Adicionar resumo, portfólio ou idiomas</summary>
+            <label for="summary">Resumo profissional <span>(opcional)</span></label>
+            <textarea id="summary" name="summary" rows="2" maxlength="400" placeholder="Descreva brevemente sua atuação ou experiências relevantes."></textarea>
+            <label for="portfolio">LinkedIn ou portfólio <span>(opcional)</span></label>
+            <input id="portfolio" name="portfolio" maxlength="150" autocomplete="off">
+            <label for="languages">Idiomas <span>(opcional)</span></label>
+            <input id="languages" name="languages" maxlength="150" placeholder="Ex.: Inglês intermediário">
+          </details>
           <p class="help">Os dados ficam nesta página enquanto ela estiver aberta. CPF, endereço completo e data de nascimento são dispensáveis.</p>
           <div class="form-actions">
             <button class="button" type="submit">Gerar currículo</button>
@@ -134,7 +151,7 @@
         <div id="resume-output" class="output-panel" tabindex="-1">
           <div class="empty">
             <strong>Seu currículo aparece aqui</strong>
-            <p>Revise a prévia antes de imprimir ou escolher “Salvar como PDF”.</p>
+            <p>Revise a prévia antes de baixar o PDF. Em candidaturas online, confira também os campos importados pela plataforma.</p>
           </div>
         </div>
       </div>

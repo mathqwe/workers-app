@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,15 +7,15 @@ import { colors, radius, spacing } from '@/theme/colors';
 
 type NavItem = {
   label: string;
-  icon: string;
+  icon: 'home' | 'grid' | 'user';
   path: '/home' | '/select-track' | '/profile';
   match: string[];
 };
 
 const items: NavItem[] = [
-  { label: 'Início', icon: '⌂', path: '/home', match: ['/home'] },
-  { label: 'Trilhas', icon: '▦', path: '/select-track', match: ['/select-track', '/track', '/module'] },
-  { label: 'Perfil', icon: '□', path: '/profile', match: ['/profile', '/certificates'] },
+  { label: 'Início', icon: 'home', path: '/home', match: ['/home'] },
+  { label: 'Trilhas', icon: 'grid', path: '/select-track', match: ['/select-track', '/track', '/module'] },
+  { label: 'Perfil', icon: 'user', path: '/profile', match: ['/profile', '/certificates'] },
 ];
 
 export function BottomNav() {
@@ -22,7 +23,7 @@ export function BottomNav() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}> 
+    <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.nav}>
         {items.map((item) => {
           const active = item.match.some((match) => pathname.startsWith(match));
@@ -34,7 +35,13 @@ export function BottomNav() {
               accessibilityState={{ selected: active }}
               onPress={() => router.replace(item.path as never)}
               style={({ pressed }) => [styles.item, active && styles.itemActive, pressed && styles.pressed]}>
-              <Text style={[styles.icon, active && styles.iconActive]}>{item.icon}</Text>
+              <Feather
+                name={item.icon}
+                size={18}
+                color={active ? colors.cyan500 : colors.textMuted}
+                style={styles.iconLine}
+                aria-hidden
+              />
               <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
                 {item.label}
               </Text>
@@ -88,13 +95,8 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-  icon: {
-    color: colors.textMuted,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  iconActive: {
-    color: colors.cyan500,
+  iconLine: {
+    lineHeight: 24,
   },
   label: {
     color: colors.textMuted,

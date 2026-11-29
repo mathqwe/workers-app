@@ -1,4 +1,5 @@
-import { makeRoadmap, tracks, phases, phaseLabels } from './roadmap.js';
+import { makeRoadmap, tracks, phases } from './roadmap.js';
+import { downloadResume, entryFields, lines, makeResume, skillItems } from './resume.js';
 
 const views = [...document.querySelectorAll('[data-view]')];
 const navigation = [...document.querySelectorAll('nav a')];
@@ -6,7 +7,7 @@ const roadmapForm = document.querySelector('#roadmap-form');
 const roadmapOutput = document.querySelector('#roadmap-output');
 const resumeForm = document.querySelector('#resume-form');
 const resumeOutput = document.querySelector('#resume-output');
-const progressKey = 'workers-demo-progress-v1';
+const progressKey = 'workers-demo-progress-v2:';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -69,30 +70,13 @@ function updateForm(form, values) {
   }
 }
 
-const printButton = (name) => {
-  const actions = element('div', null, 'output-actions');
-  const button = element('button', 'Imprimir ou salvar PDF', 'button button-outline');
-  button.type = 'button';
-  button.addEventListener('click', () => {
-    document.body.dataset.print = name;
-    try {
-      window.print();
-    } finally {
-      delete document.body.dataset.print;
-    }
-  });
-  actions.append(button);
-  return actions;
-};
-
-const checkedSteps = new Set();
-try {
-  const saved = JSON.parse(localStorage.getItem(progressKey) ?? '[]');
-  if (Array.isArray(saved)) {
-    for (const id of saved) if (typeof id === 'string') checkedSteps.add(id);
-  }
-} catch {
-  // Storage may be unavailable in a private or restricted browsing context.
+function printRoadmap() {
+  const closed = [...roadmapOutput.querySelectorAll('details:not([open])')];
+  for (const detail of closed) detail.open = true;
+  window.addEventListener('afterprint', () => {
+    for (const detail of closed) detail.open = false;
+  }, { once: true });
+  window.print();
 }
 
 const areaSelect = roadmapForm.elements.namedItem('area');
@@ -108,102 +92,201 @@ document.querySelector('#roadmap-example').addEventListener('click', () => {
   roadmapForm.requestSubmit();
 });
 
-function stageCard(step, updateProgress) {
-  const card = element('article', null, 'stage');
-  card.append(element('h4', step.title), element('p', step.summary));
-  if (step.highlighted) card.append(element('p', 'Em destaque para o seu objetivo', 'highlight'));
-  card.append(list(step.learnChecklist));
+const sessionProgress = new Map();
 
-  const practice = element('p');
-  practice.append(element('strong', 'Atividade prática. '), document.createTextNode(step.practice));
-  card.append(practice);
-
-  const materials = element('ul');
-  for (const material of step.materials) {
-    const item = element('li', null, 'material');
-    const link = element('a', material.title);
-    link.href = material.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    item.append(link, document.createTextNode(' · ' + material.provider));
-    materials.append(item);
+function readProgress(scope) {
+  if (sessionProgress.has(scope)) return sessionProgress.get(scope);
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(progressKey + scope));
+  } catch {
+    // Local storage can be blocked by the browser.
   }
-  if (materials.childNodes.length) {
-    card.append(element('p', 'Materiais', 'material'), materials);
-  }
+  const state = {
+    completed: new Set(Array.isArray(saved?.completed) ? saved.completed : []),
+    known: new Set(Array.isArray(saved?.known) ? saved.known : []),
+  };
+  sessionProgress.set(scope, state);
+  return state;
+}
 
-  const label = element('label', null, 'no-print');
+function checkbox(label, description, checked, handler) {
+  const wrapper = element('label', null, 'check-control');
   const input = element('input');
   input.type = 'checkbox';
-  input.checked = checkedSteps.has(step.id);
-  input.setAttribute('aria-label', 'Concluir ' + step.title);
-  input.addEventListener('change', () => {
-    if (input.checked) checkedSteps.add(step.id);
-    else checkedSteps.delete(step.id);
-    try {
-      localStorage.setItem(progressKey, JSON.stringify([...checkedSteps]));
-    } catch {
-      statusNote.hidden = false;
+  input.checked = checked;
+  input.setAttribute('aria-label', description);
+  if (handler) input.addEventListener('change', () => handler(input.checked));
+  wrapper.append(input, document.createTextNode(label));
+  return wrapper;
+}
+
+function stageCard(step, plan, state, saveProgress) {
+  const card = element('details', null, 'stage');
+  const top = element('summary');
+  const tags = element('span', null, 'node-tags');
+  const status = element('span', null, 'node-status');
+  const printed = element('p', null, 'print-only');
+  const priority = step.review ? 'Revisão' : step.priority ? 'Essencial' : 'Complementar';
+  tags.append(element('span', priority, 'node-priority'));
+  if (step.highlighted) tags.append(element('span', 'Destaque da vaga', 'node-highlight'));
+  top.append(element('span', step.title, 'node-title'), tags, status);
+  card.append(top);
+
+  function refreshStatus() {
+    const completed = state.completed.has(step.id);
+    const known = state.known.has(step.id);
+    status.textContent = completed ? 'Concluída' : known ? 'Já domino' : '';
+    printed.textContent = status.textContent;
+    printed.hidden = !status.textContent;
+    card.dataset.completed = String(completed);
+  }
+
+  function mark(set, checked) {
+    if (checked) set.add(step.id);
+    else set.delete(step.id);
+    refreshStatus();
+    saveProgress();
+  }
+  refreshStatus();
+
+  const body = element('div', null, 'node-body');
+  body.append(element('p', step.whyItMatters ?? step.summary), element('h4', 'O que aprender'), list(step.learnChecklist));
+  body.append(element('h4', 'Atividade prática'), element('p', step.practice));
+  if (step.priority) body.append(element('p', plan.guidance.tip, 'result-note'));
+  body.append(element('h4', 'Evidência de aprendizagem'), element('p', step.evidencePrompt));
+  if (step.materials.length) {
+    const materials = element('ul');
+    for (const material of step.materials) {
+      const item = element('li', null, 'material');
+      const link = element('a', material.title);
+      link.href = material.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.append(link, document.createTextNode(' · ' + material.provider));
+      materials.append(item);
     }
-    status.hidden = !input.checked;
-    updateProgress();
-  });
-  label.append(input, document.createTextNode('Etapa concluída'));
-  const status = element('p', 'Etapa concluída', 'print-only');
-  status.hidden = !input.checked;
-  const statusNote = element('p', 'O navegador não conseguiu salvar a marcação para a próxima visita.', 'result-note no-print');
-  statusNote.hidden = true;
-  card.append(label, status, statusNote);
+    body.append(element('h4', 'Materiais'), materials);
+  }
+  const controls = element('div', null, 'node-controls no-print');
+  controls.append(checkbox('Concluir etapa', 'Concluir ' + step.title, state.completed.has(step.id),
+    (checked) => mark(state.completed, checked)));
+  if (step.phase) controls.append(checkbox('Já domino', 'Já domino ' + step.title, state.known.has(step.id),
+    (checked) => mark(state.known, checked)));
+  body.append(controls, printed);
+  card.append(body);
   return card;
 }
 
+function skillBranches(plan) {
+  const clusters = element('div', null, 'skills');
+  for (const [label, items] of [['Competências técnicas', plan.hard], ['Competências comportamentais', plan.soft]]) {
+    const detail = element('details', null, 'skill-branch');
+    detail.append(element('summary', label), list(items));
+    clusters.append(detail);
+  }
+  return clusters;
+}
+
+function classification(plan) {
+  const detail = element('details', null, 'classification');
+  detail.append(element('summary', 'Como a área foi identificada'));
+  for (const [label, terms] of [
+    ['Cargo', plan.titleTerms],
+    ['Requisitos técnicos', plan.required],
+    ['Competências comportamentais', plan.behaviors],
+    ['Conhecimentos desejáveis', plan.desirable],
+    ['Áreas relacionadas', plan.related],
+  ]) {
+    if (!terms.length) continue;
+    const line = element('p');
+    line.append(element('strong', label + ' · '), document.createTextNode(terms.join(', ')));
+    detail.append(line);
+  }
+  if (detail.childElementCount === 1) detail.append(element('p', 'Compare a descrição da vaga e selecione a área mais próxima no formulário.'));
+  return detail;
+}
+
+function roadmapActions(plan) {
+  const actions = element('div', null, 'output-actions no-print');
+  const startResume = element('button', 'Usar objetivo no currículo', 'button');
+  startResume.type = 'button';
+  startResume.addEventListener('click', () => {
+    updateForm(resumeForm, { objective: plan.goal });
+    showSkillSuggestions(plan);
+    refreshResume();
+    location.hash = 'curriculo';
+  });
+  const print = element('button', 'Imprimir roadmap', 'button button-outline');
+  print.type = 'button';
+  print.addEventListener('click', printRoadmap);
+  actions.append(startResume, print);
+  return actions;
+}
+
 function renderRoadmap(plan, name) {
-  const content = element('article');
+  const content = element('article', null, 'roadmap-map');
   content.append(
     element('p', plan.area, 'plan-area'),
     element('h2', plan.goal, 'plan-title'),
-    element('p', name ? name + ', confira a área proposta. ' + plan.note : plan.note, 'result-note'),
+    element('p', name ? name + ', ' + plan.note[0].toLowerCase() + plan.note.slice(1) : plan.note, 'result-note'),
   );
-  if (plan.identified.length) {
-    content.append(element('p', 'Termos encontrados: ' + plan.identified.join(', ') + '.', 'plan-focus'));
-  }
-  content.append(element('p', 'Ponto de partida sugerido: ' + phaseLabels[plan.phase].title + '.', 'plan-focus'));
+  if (plan.confidence) content.append(element('p', 'Correspondência ' + plan.confidence.toLowerCase(), 'plan-confidence'));
 
-  const skills = element('div', null, 'skills');
-  const technical = element('section');
-  const behavioral = element('section');
-  technical.append(element('h3', 'Competências técnicas'), list(plan.hard.map(({ label }) => label)));
-  behavioral.append(element('h3', 'Competências comportamentais'), list(plan.soft));
-  skills.append(technical, behavioral);
-  content.append(skills);
-
+  const state = readProgress(plan.scope);
+  const steps = [...plan.steps, plan.application];
   const progressGroup = element('div', null, 'progress-group');
   const progressText = element('p');
   progressText.setAttribute('role', 'status');
   const progress = element('progress');
   progress.setAttribute('aria-label', 'Progresso do roadmap');
-  progress.max = plan.steps.length;
+  progress.max = steps.length;
+  const nextText = element('p', null, 'next-step');
+  const storageNote = element('p', 'O navegador não conseguiu salvar as marcações para a próxima visita.', 'result-note no-print');
+  storageNote.hidden = true;
 
   function updateProgress() {
-    const count = plan.steps.filter((step) => checkedSteps.has(step.id)).length;
+    const count = steps.filter((step) => state.completed.has(step.id)).length;
     progress.value = count;
-    progressText.textContent = count + ' de ' + plan.steps.length + ' etapas concluídas';
+    progressText.textContent = count + ' de ' + steps.length + ' etapas concluídas · ' + Math.round(count / steps.length * 100) + '%';
+    const pending = (step) => !state.completed.has(step.id) && !state.known.has(step.id);
+    const base = plan.steps.find((step) => step.phase === 'base' && pending(step));
+    const next = base ?? (plan.next && pending(plan.next) ? plan.next : plan.steps.find((step) => step.priority && pending(step)))
+      ?? plan.steps.find(pending) ?? (pending(plan.application) ? plan.application : undefined);
+    nextText.textContent = next ? 'Próximo passo · ' + next.title : 'Todas as etapas foram revisadas ou concluídas.';
   }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(progressKey + plan.scope, JSON.stringify({
+        completed: [...state.completed], known: [...state.known],
+      }));
+    } catch {
+      storageNote.hidden = false;
+    }
+    updateProgress();
+  }
+
   updateProgress();
   progressGroup.append(progressText, progress);
-  content.append(progressGroup);
+  content.append(progressGroup, element('p', plan.guidance.message, 'plan-focus'), nextText);
+  content.append(element('p', 'Abra um nó para ver a atividade.', 'help map-legend'));
 
   const timeline = element('div', null, 'timeline');
-  for (const phase of phases) {
+  for (const [phase, title] of phases) {
+    const phaseSteps = plan.steps.filter((step) => step.phase === phase);
+    if (!phaseSteps.length) continue;
     const block = element('section', null, 'phase');
-    block.append(element('h3', phaseLabels[phase].title));
-    for (const step of plan.steps.filter((step) => step.phase === phase)) {
-      block.append(stageCard(step, updateProgress));
-    }
+    const nodes = element('div', null, 'phase-nodes');
+    for (const step of phaseSteps) nodes.append(stageCard(step, plan, state, saveProgress));
+    block.append(element('h3', title), nodes);
     timeline.append(block);
   }
-  content.append(timeline);
-  roadmapOutput.replaceChildren(content, printButton('roadmap'));
+  const preparation = element('section', null, 'phase');
+  preparation.append(element('h3', 'Preparação para a vaga'), stageCard(plan.application, plan, state, saveProgress));
+  timeline.append(preparation);
+  content.append(timeline, skillBranches(plan), classification(plan), storageNote);
+  roadmapOutput.replaceChildren(content, roadmapActions(plan));
   roadmapOutput.focus();
 }
 
@@ -214,76 +297,128 @@ roadmapForm.addEventListener('submit', (event) => {
   renderRoadmap(makeRoadmap(fields), fields.name);
 });
 
-const lineFields = [
-  ['experience', 'Experiências e projetos', 5],
-  ['education', 'Formação', 3],
-  ['courses', 'Cursos e certificações', 4],
-];
-const lines = (value) => value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+const suggestions = document.querySelector('#resume-suggestions');
 let resumeGenerated = false;
 
-function renderResume(fields) {
-  const result = element('article', null, 'resume');
-  const header = element('div', null, 'resume-header');
-  header.append(element('h2', fields.name));
-  const contact = [fields.location, fields.email, fields.phone].filter(Boolean);
-  if (contact.length) header.append(element('p', contact.join(' · '), 'contact'));
-  result.append(header);
-
-  const objective = element('section');
-  objective.append(element('h3', 'Objetivo profissional'), element('p', fields.objective));
-  result.append(objective);
-
-  for (const [key, title] of lineFields) {
-    const values = lines(fields[key]);
-    if (!values.length) continue;
-    const section = element('section');
-    section.append(element('h3', title), list(values));
-    result.append(section);
+function showSkillSuggestions(plan) {
+  suggestions.hidden = false;
+  suggestions.replaceChildren(element('p', 'Selecione apenas as competências que já consegue demonstrar.', 'help'));
+  const groups = [
+    ['skills', 'Técnicas', plan.hard],
+    ['softSkills', 'Comportamentais', plan.soft],
+  ];
+  const choices = [];
+  for (const [field, title, items] of groups) {
+    const group = element('fieldset');
+    group.append(element('legend', title));
+    for (const item of items) {
+      const control = checkbox(item, item, false);
+      choices.push({ field, item, input: control.querySelector('input') });
+      group.append(control);
+    }
+    suggestions.append(group);
   }
-
-  const skills = fields.skills.split(/[,;\n]+/).map((item) => item.trim()).filter(Boolean);
-  if (skills.length) {
-    const section = element('section');
-    section.append(element('h3', 'Habilidades'), element('p', skills.join(' · ')));
-    result.append(section);
-  }
-
-  resumeOutput.replaceChildren(result, printButton('resume'));
+  const add = element('button', 'Adicionar selecionadas', 'button button-outline');
+  add.type = 'button';
+  const message = element('p', null, 'help');
+  message.setAttribute('role', 'status');
+  add.addEventListener('click', () => {
+    let count = 0;
+    for (const { field, item, input } of choices) {
+      if (!input.checked) continue;
+      const fieldInput = resumeForm.elements.namedItem(field);
+      const current = skillItems(fieldInput.value);
+      if (!current.some((skill) => skill.toLowerCase() === item.toLowerCase())) {
+        fieldInput.value = [...current, item].join(', ');
+        count += 1;
+      }
+      input.checked = false;
+    }
+    message.textContent = count ? 'Competências adicionadas ao formulário.' : 'Selecione competências que deseja acrescentar.';
+    refreshResume();
+  });
+  suggestions.append(add, message);
 }
 
-function validateResumeLines(fields) {
-  for (const [name, , limit] of lineFields) {
-    const input = resumeForm.elements.namedItem(name);
-    const valid = lines(fields[name]).length <= limit;
-    input.setCustomValidity(valid ? '' : 'Para manter o currículo breve, inclua até ' + limit + ' itens, um por linha.');
-    if (!valid) {
-      input.reportValidity();
-      return false;
+function renderResume(fields) {
+  const resume = makeResume(fields);
+  const result = element('article', null, 'resume');
+  const header = element('div', null, 'resume-header');
+  header.append(element('h2', resume.name));
+  if (resume.contact) header.append(element('p', resume.contact, 'contact'));
+  result.append(header);
+
+  for (const section of resume.sections) {
+    const part = element('section');
+    part.append(element('h3', section.title));
+    if (section.text) part.append(element('p', section.text));
+    for (const item of section.items ?? []) {
+      const entry = element('div', null, 'resume-entry');
+      const title = element('p', item.title);
+      if (item.description) {
+        title.replaceChildren(element('strong', item.title));
+        entry.append(title, element('p', item.description, 'entry-description'));
+      } else {
+        entry.append(title);
+      }
+      part.append(entry);
     }
+    result.append(part);
   }
-  return true;
+
+  const actions = element('div', null, 'output-actions');
+  const button = element('button', 'Baixar currículo em PDF', 'button');
+  button.type = 'button';
+  const message = element('p', null, 'help');
+  message.setAttribute('role', 'status');
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    message.textContent = '';
+    try {
+      await downloadResume(resume);
+    } catch {
+      message.textContent = 'Não foi possível baixar o PDF. Tente novamente ou imprima a prévia com cabeçalhos e rodapés desativados.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+  actions.append(button);
+  resumeOutput.replaceChildren(result, actions, message);
+}
+
+function validateResumeLines(fields, report = false) {
+  let valid = true;
+  for (const [name, , limit] of entryFields) {
+    const input = resumeForm.elements.namedItem(name);
+    const withinLimit = lines(fields[name]).length <= limit;
+    input.setCustomValidity(withinLimit ? '' : 'Inclua até ' + limit + ' itens, um por linha.');
+    valid = valid && withinLimit;
+  }
+  if (report && !valid) resumeForm.reportValidity();
+  return valid;
+}
+
+function refreshResume() {
+  if (!resumeGenerated) return;
+  const fields = readFields(resumeForm);
+  if (validateResumeLines(fields) && fields.name && fields.objective && resumeForm.checkValidity()) {
+    renderResume(fields);
+  } else {
+    resumeOutput.replaceChildren(element('p', 'Revise os campos do formulário para atualizar a prévia.', 'empty'));
+  }
 }
 
 resumeForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!hasText(resumeForm, ['name', 'objective'])) return;
   const fields = readFields(resumeForm);
-  if (!validateResumeLines(fields)) return;
+  if (!validateResumeLines(fields, true)) return;
   renderResume(fields);
   resumeGenerated = true;
   resumeOutput.focus();
 });
 
-resumeForm.addEventListener('input', () => {
-  if (!resumeGenerated) return;
-  const fields = readFields(resumeForm);
-  if (fields.name && fields.objective && resumeForm.checkValidity() && validateResumeLines(fields)) {
-    renderResume(fields);
-  } else {
-    resumeOutput.replaceChildren(element('p', 'Revise os campos do formulário para atualizar sua prévia.', 'empty'));
-  }
-});
+resumeForm.addEventListener('input', refreshResume);
 
 document.querySelector('#resume-example').addEventListener('click', () => {
   updateForm(resumeForm, {
@@ -291,11 +426,16 @@ document.querySelector('#resume-example').addEventListener('click', () => {
     email: 'camila@example.com',
     phone: '',
     location: 'São Paulo, SP',
-    objective: 'Atuar como assistente de logística e apoiar o controle de estoque.',
-    experience: 'Projeto acadêmico de inventário — organizei uma planilha de entradas e saídas com dados simulados e documentei divergências.',
-    education: 'Ensino médio · Escola Exemplo · conclusão prevista em 2027',
-    courses: 'Excel básico · Curso de demonstração · 2026',
-    skills: 'Excel básico, organização de estoque, trabalho em equipe',
+    portfolio: '',
+    objective: 'Assistente de Logística',
+    summary: '',
+    experience: '',
+    projects: 'Projeto acadêmico de inventário | Escola Exemplo | 2026 | Organizei uma planilha de entradas e saídas com dados simulados e documentei divergências.',
+    education: 'Ensino Médio | Escola Exemplo | Conclusão prevista em 2027',
+    courses: 'Excel básico | Curso de demonstração | 2026',
+    skills: 'Excel básico, organização de estoque',
+    softSkills: 'Trabalho em equipe',
+    languages: '',
   });
   resumeForm.requestSubmit();
 });

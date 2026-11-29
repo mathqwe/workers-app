@@ -99,11 +99,19 @@ select {
 .plan-title { margin: .4rem 0 .55rem; font-size: 1.95rem; letter-spacing: -.035em; }
 .plan-area { color: var(--link); font-weight: 750; }
 .plan-focus { margin-top: .75rem; padding: .75rem .85rem; background: var(--light-blue); border-radius: .65rem; }
-.skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-block: 1.2rem; }
-.skills section { border: 1px solid var(--line); border-radius: .7rem; padding: .85rem; }
-.skills h3 { font-size: 1rem; }
-.skills ul, .stage ul, .resume ul { margin: .45rem 0 0; padding-left: 1.15rem; }
-.progress-group { display: grid; gap: .35rem; padding: .75rem 0 1.15rem; }
+.plan-confidence { display: inline-block; margin-top: .55rem; color: var(--link); font-weight: 700; }
+.next-step { margin: .6rem 0; color: var(--indigo); font-weight: 700; }
+.classification, .skill-branch, .form-extra, .resume-suggestions {
+  border: 1px solid var(--line); border-radius: .7rem; padding: .6rem .75rem;
+}
+.classification p, .resume-suggestions p { margin-block: .4rem; }
+.skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-block: .8rem 1rem; align-items: start; }
+.classification summary, .skill-branch summary, .form-extra summary {
+  min-height: 2.5rem; padding-block: .5rem; color: var(--indigo); cursor: pointer; font-weight: 700;
+}
+.skills ul, .stage ul { margin: .45rem 0 0; padding-left: 1.15rem; }
+.map-legend { margin-block: .4rem 1rem; }
+.progress-group { display: grid; gap: .35rem; padding: .75rem 0 .35rem; }
 progress { width: 100%; height: .65rem; border: 0; border-radius: 99px; overflow: hidden; background: var(--line); accent-color: var(--link); }
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--blue); }
@@ -111,19 +119,48 @@ progress::-webkit-progress-value { background: var(--blue); }
 .phase { margin-bottom: 1.15rem; }
 .phase h3 { position: relative; color: var(--indigo); font-size: 1.2rem; margin-bottom: .45rem; }
 .phase h3::before { content: ""; position: absolute; left: -1.53rem; top: .16rem; width: .72rem; height: .72rem; border-radius: 50%; background: var(--blue); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--blue); }
-.stage { margin-block: .7rem; padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; }
-.stage h4 { font-size: 1.03rem; line-height: 1.2; margin: 0 0 .45rem; }
-.stage p { margin-top: .55rem; }
-.stage label { display: flex; align-items: center; gap: .5rem; }
-.stage input { accent-color: var(--link); width: 1.1rem; height: 1.1rem; min-height: 1.1rem; }
+.phase-nodes { display: grid; gap: .55rem; align-items: start; }
+.stage { position: relative; border: 1px solid var(--line); border-radius: .7rem; }
+.stage::before { content: ""; position: absolute; left: -1.2rem; width: 1.18rem; top: 1.6rem; border-top: 2px solid var(--sky); }
+.stage[data-completed="true"] { border-color: #72a78a; }
+.stage summary {
+  position: relative; min-height: 3.2rem; display: grid; gap: .24rem; align-content: center;
+  padding: .65rem 2rem .65rem .72rem; cursor: pointer; color: var(--navy);
+}
+.stage summary::-webkit-details-marker { display: none; }
+.stage summary::after { content: "+"; position: absolute; inset: .58rem .65rem auto auto; color: var(--link); font-weight: 700; }
+.stage[open] summary::after { content: "−"; }
+.stage[open] summary { border-bottom: 1px solid var(--line); }
+.node-title { font-weight: 720; line-height: 1.25; }
+.node-tags { display: flex; flex-wrap: wrap; gap: .2rem .55rem; font-size: .85rem; color: var(--muted); }
+.node-highlight { color: var(--link); font-weight: 700; }
+.node-status { color: #166534; font-size: .85rem; font-weight: 700; }
+.node-status:empty { display: none; }
+.node-body { padding: .75rem; }
+.node-body h4 { margin: .7rem 0 0; font-size: .94rem; }
+.node-body p { margin-top: .3rem; }
+.node-controls { margin-top: .55rem; }
+.check-control { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin: 0; cursor: pointer; }
+.check-control input { accent-color: var(--link); width: 1.1rem; height: 1.1rem; min-height: 1.1rem; flex-shrink: 0; }
 .stage .material { color: var(--muted); font-size: .875rem; }
-.stage .highlight { color: var(--link); font-weight: 700; }
-.resume { padding: .25rem .1rem; }
-.resume h2 { font-size: clamp(1.8rem, 4vw, 2.55rem); letter-spacing: -.035em; }
-.resume-header { padding-bottom: .85rem; border-bottom: 2px solid var(--blue); }
-.contact { margin-top: .4rem; color: var(--muted); }
-.resume section { margin-top: 1rem; }
-.resume h3 { color: var(--indigo); font-size: 1.05rem; margin-bottom: .3rem; }
+.resume { padding: .25rem .1rem; color: #1e1e1e; font-family: Arial, sans-serif; }
+.resume h2 { font-size: clamp(1.8rem, 4vw, 2.55rem); }
+.resume-header { padding-bottom: .55rem; }
+.contact { margin-top: .4rem; color: #393939; }
+.resume section { margin-top: .9rem; }
+.resume h3 { font-size: 1rem; margin-bottom: .3rem; text-transform: uppercase; }
+.resume-entry + .resume-entry { margin-top: .35rem; }
+.entry-description { margin-left: .6rem; }
+.form-extra, .resume-suggestions { margin-top: 1rem; }
+.resume-suggestions fieldset { min-width: 0; border: 0; padding: .35rem 0; }
+.resume-suggestions legend { font-weight: 700; color: var(--indigo); }
+.button:disabled { opacity: .65; cursor: progress; }
+
+@media (min-width: 65rem) {
+  .phase-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .8rem; }
+  .phase-nodes > .stage:nth-child(even)::before { left: -.85rem; width: .85rem; }
+}
+
 .footer { color: var(--muted); border-top: 1px solid var(--line); background: var(--white); font-size: .88rem; }
 .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding-block: 1.25rem; }
 
@@ -144,17 +181,20 @@ progress::-webkit-progress-value { background: var(--blue); }
 }
 @page { size: A4; margin: 15mm; }
 @media print {
-  :root, body { display: block; background: #fff; color: #111; font-size: 10.5pt; }
+  html, body { min-height: 0; height: auto; display: block; overflow: visible; background: #fff; color: #111; }
+  body { font-size: 10.5pt; }
   .header, .footer, .skip, #inicio, .page-heading, .form-panel, .output-actions, .no-print { display: none !important; }
-  body[data-print="resume"] #roadmap, body[data-print="roadmap"] #curriculo { display: none !important; }
-  main.frame, .workbench { display: block; width: 100%; margin: 0; padding: 0; }
+  main.frame, .workbench, .phase-nodes { display: block; width: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; }
   .output-panel { border: 0; border-radius: 0; padding: 0; }
+  .resume { padding: 0; }
   .resume h2 { font-size: 23pt; }
-  .resume h3 { font-size: 11pt; }
-  .resume section { break-inside: avoid; margin-top: .7rem; }
-  .stage, .skills section { break-inside: avoid; }
-  .print-only { display: block; }
-  .resume li, .resume p { line-height: 1.35; }
+  .resume h3 { font-size: 11.5pt; break-after: avoid; }
+  .resume section { margin-top: .7rem; }
+  .resume-entry, .stage, .skill-branch { break-inside: avoid; }
+  .resume p { line-height: 1.35; }
   .phase h3 { break-after: avoid; }
+  .stage { margin-bottom: .55rem; }
+  .stage summary::after { display: none; }
+  .print-only { display: block; }
   a { color: inherit; }
 }

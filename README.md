@@ -29,9 +29,9 @@ npx expo-doctor
 
 ## Demonstração web
 
-Site estático independente do aplicativo, em português, com gerador de roadmaps e currículo imprimível. As recomendações usam regras de correspondência e o catálogo de `src/data/tracks.ts`. O currículo é processado na página. O navegador guarda apenas as marcações de progresso entre visitas.
+Site estático independente do aplicativo, em português, com mapa interativo de aprendizagem e download direto do currículo em PDF A4. As recomendações usam regras de correspondência e o catálogo de `src/data/tracks.ts`. O currículo é processado na página. O navegador guarda apenas as marcações de progresso entre visitas.
 
-Use Node.js 24 para gerar e visualizar a demonstração.
+Use Node.js 24 e rode `npm ci` antes de gerar a demonstração.
 
 ```bash
 npm run preview:demo
@@ -41,9 +41,7 @@ A prévia abre em `http://127.0.0.1:8080`. Para gerar apenas os arquivos, rode `
 
 ### GitHub Pages
 
-O workflow manual **Publicar demonstração Workers** gera e publica somente `web-build/demo`. Depois que o workflow estiver na branch padrão, selecione **Settings → Pages → Source → GitHub Actions** e execute-o em **Actions** a partir da branch autorizada. Confira se o ambiente `github-pages` permite a branch escolhida.
-
-Para publicar antes de integrar a branch de sprint, use **Deploy from a branch** e uma branch de publicação com somente os arquivos gerados na raiz. A publicação consome o mesmo artefato estático. Confirme a URL HTTPS em navegação anônima antes de gerar o QR da apresentação.
+A branch `gh-pages` contém o build de `web-build/demo` na raiz e o arquivo `.nojekyll`. No GitHub, abra **Settings → Pages**, escolha **Deploy from a branch**, selecione `gh-pages` e `/(root)`, e salve. Confira a URL HTTPS indicada pelo GitHub em uma janela anônima antes de gerar o QR da apresentação.
 
 ## Firebase
 
